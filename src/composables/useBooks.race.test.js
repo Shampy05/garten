@@ -52,8 +52,15 @@ vi.mock('./useToast.js', () => ({ useToast: () => ({ error: vi.fn(), success: vi
 vi.mock('./useAuth.js', () => ({ useAuth: () => ({ userId: userIdRef }) }))
 
 // Re-import useBooks so it picks up the mocks and runs the watch on userId.
+import { computed } from 'vue'
 import { useBooks } from './useBooks.js'
-import { useShelves } from './useShelves.js'
+
+// The Library's shelves are gone; group savedBooks by status directly.
+function useShelves() {
+  const { savedBooks } = useBooks()
+  const by = (s) => computed(() => savedBooks.value.filter((b) => b.record?.status === s))
+  return { queue: by('want_to_read'), active: by('reading'), finished: by('read') }
+}
 
 describe('race: initial loadBooks vs fast save', () => {
   beforeEach(() => {

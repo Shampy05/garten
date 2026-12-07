@@ -1,4 +1,4 @@
-// Book search orchestrator. The Library tab now merges results from Google
+// Book search orchestrator (StartBookModal). Merges results from Google
 // Books (richest metadata, keyless quota is tight) and Open Library (keyless,
 // quota-free) in parallel and dedupes them into one ranked list. Sort and
 // secondary filters run on the merged set, in-memory, so the user can flip

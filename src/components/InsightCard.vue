@@ -1,45 +1,45 @@
 <template>
-  <div class="gp-card gp-pad">
-    <h3 class="gp-title text-lg mb-4">Insights</h3>
+  <div class="pt-1">
+    <h3 class="gp-title text-lg mb-3">Insights</h3>
     <div v-if="periodEntries.length === 0" class="text-sm text-stone-400 italic flex items-center gap-2">
       <Sprout :size="18" class="text-stone-300 flex-shrink-0" />
       Not enough data to generate insights yet. Start logging your sessions!
     </div>
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-      <div class="bg-stone-50 rounded-xl p-3 border border-line">
-        <div class="text-xs text-stone-500 mb-1">Total logged</div>
-        <div class="font-display text-lg font-bold text-stone-800 tabular-nums">{{ totalHours }}h</div>
-        <div class="text-[10px] text-stone-400">this {{ periodLabel }}</div>
+    <div v-else class="grid grid-cols-3 gap-x-3 gap-y-5">
+      <div class="pp-cell">
+        <div class="gp-label mb-1.5">Total logged</div>
+        <div class="pp-num tabular-nums">{{ totalHours }}h</div>
+        <div class="text-xs text-muted mt-1 truncate">this {{ periodLabel }}</div>
       </div>
-      <div class="bg-stone-50 rounded-xl p-3 border border-line">
-        <div class="text-xs text-stone-500 mb-1">Languages</div>
-        <div class="font-display text-lg font-bold text-stone-800 tabular-nums">{{ languageCount }}</div>
-        <div class="text-[10px] text-stone-400">active</div>
+      <div class="pp-cell">
+        <div class="gp-label mb-1.5">Languages</div>
+        <div class="pp-num tabular-nums">{{ languageCount }}</div>
+        <div class="text-xs text-muted mt-1 truncate">active</div>
       </div>
-      <div class="bg-stone-50 rounded-xl p-3 border border-line">
-        <div class="text-xs text-stone-500 mb-1">Daily avg</div>
-        <div class="font-display text-lg font-bold text-stone-800 tabular-nums">{{ dailyAvg }}</div>
-        <div class="text-[10px] text-stone-400">min / day</div>
+      <div class="pp-cell">
+        <div class="gp-label mb-1.5">Daily avg</div>
+        <div class="pp-num tabular-nums">{{ dailyAvg }}</div>
+        <div class="text-xs text-muted mt-1 truncate">min / day</div>
       </div>
-      <div v-if="bestStreak.days >= 3" class="bg-stone-50 rounded-xl p-3 border border-line">
-        <div class="text-xs text-stone-500 mb-1">Best streak</div>
-        <div class="font-display text-lg font-bold text-stone-800 tabular-nums">{{ bestStreak.days }}d</div>
-        <div class="text-[10px] text-stone-400">{{ bestStreak.language }}</div>
+      <div v-if="bestStreak.days >= 3" class="pp-cell">
+        <div class="gp-label mb-1.5">Best streak</div>
+        <div class="pp-num tabular-nums">{{ bestStreak.days }}d</div>
+        <div class="text-xs text-muted mt-1 truncate">{{ bestStreak.language }}</div>
       </div>
-      <div v-if="busiestDay" class="bg-stone-50 rounded-xl p-3 border border-line">
-        <div class="text-xs text-stone-500 mb-1">Busiest day</div>
-        <div class="font-display text-lg font-bold text-stone-800">{{ busiestDay }}</div>
-        <div class="text-[10px] text-stone-400">{{ busiestDayHours }}h logged</div>
+      <div v-if="busiestDay" class="pp-cell">
+        <div class="gp-label mb-1.5">Busiest day</div>
+        <div class="pp-num">{{ busiestDay }}</div>
+        <div class="text-xs text-muted mt-1 truncate">{{ busiestDayHours }}h logged</div>
       </div>
-      <div v-if="topLanguage && languageCount > 1" class="bg-stone-50 rounded-xl p-3 border border-line">
-        <div class="text-xs text-stone-500 mb-1">Top language</div>
-        <div class="font-display text-lg font-bold" :style="{ color: topLanguage.color }">{{ topLanguage.name }}</div>
-        <div class="text-[10px] text-stone-400">{{ topLanguage.hours }}h</div>
+      <div v-if="topLanguage && languageCount > 1" class="pp-cell">
+        <div class="gp-label mb-1.5">Top language</div>
+        <div class="pp-num text-[22px] leading-tight break-words" :style="{ color: topLanguage.color }">{{ topLanguage.name }}</div>
+        <div class="text-xs text-muted mt-1 truncate">{{ topLanguage.hours }}h</div>
       </div>
-      <div v-if="languageCount === 1" class="bg-stone-50 rounded-xl p-3 border border-line">
-        <div class="text-xs text-stone-500 mb-1">Sessions</div>
-        <div class="font-display text-lg font-bold text-stone-800 tabular-nums">{{ sessionCount }}</div>
-        <div class="text-[10px] text-stone-400">logged this {{ periodLabel }}</div>
+      <div v-if="languageCount === 1" class="pp-cell">
+        <div class="gp-label mb-1.5">Sessions</div>
+        <div class="pp-num tabular-nums">{{ sessionCount }}</div>
+        <div class="text-xs text-muted mt-1 truncate">logged this {{ periodLabel }}</div>
       </div>
     </div>
   </div>

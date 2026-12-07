@@ -8,22 +8,21 @@
       <div class="w-7 h-7 border-4 border-garden-500 border-t-transparent rounded-full animate-spin"></div>
     </div>
 
-    <!-- Social home: one calm column — hero, requests, friends, leaderboard,
-         weekly goals, celebrations. No tabs; each card is one clear thing. -->
+    <!-- Social home: one calm column — hero, requests, your circle, find
+         friends. No tabs; each card is one clear thing. -->
     <div v-else class="space-y-6">
-      <div class="gp-card gp-pad relative overflow-hidden animate-grow-in">
-        <div class="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-garden-50/70 to-transparent"></div>
+      <div class="relative">
         <div class="relative flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <h2 class="gp-title text-2xl sm:text-3xl text-stone-900">Friends</h2>
-            <p class="text-sm text-stone-500 mt-1">{{ heroLine }}</p>
+            <h2 class="pp-h1">Friends</h2>
+            <p class="text-[13px] text-muted mt-1.5">{{ heroLine }}</p>
           </div>
           <div class="text-right flex-shrink-0">
-            <div class="text-sm font-medium text-stone-700">@{{ profile.username }}</div>
+            <div v-if="profile.username" class="font-mono text-xs text-ink">@{{ profile.username }}</div>
             <button
               @click="social.toggleDiscoverable()"
               class="mt-0.5 inline-flex items-center gap-1 text-xs transition-colors"
-              :class="profile.discoverable ? 'text-stone-400 hover:text-stone-600' : 'text-amber-600 hover:text-amber-700'"
+              :class="profile.discoverable ? 'text-muted hover:text-ink' : 'text-official hover:text-ink'"
               :title="profile.discoverable
                 ? 'Friends can find you by username. Tap to hide.'
                 : 'You are hidden from search. Tap to become discoverable.'"
@@ -45,15 +44,13 @@
       <!-- Empty circle: one inviting prompt instead of a row of dead cards -->
       <div
         v-if="friends.length === 0"
-        class="gp-card gp-pad text-center animate-fade-up"
+        class="border-t border-ink pt-6 text-center"
       >
-        <div class="mx-auto w-12 h-12 rounded-full bg-garden-50 flex items-center justify-center mb-3">
-          <Sprout :size="22" class="text-garden-500 animate-sway" />
-        </div>
+        <Sprout :size="24" class="mx-auto mb-2 text-garden-600" />
         <h3 class="gp-title text-lg">Plant your circle</h3>
         <p class="text-sm text-stone-500 mt-1 max-w-sm mx-auto">
-          Gardens grow better together. Add a friend to share weekly goals and
-          a friendly leaderboard.
+          Gardens grow better together. Add a friend to visit each other's
+          gardens and see how your circle is growing.
         </p>
         <div class="mt-4 max-w-sm mx-auto text-left">
           <FriendSearch />
@@ -62,31 +59,13 @@
 
       <!-- Established circle -->
       <template v-else>
-        <FriendsList @open-profile="openFriendProfile" />
-
-        <CircleLeaderboard @open-profile="openFriendProfile" />
-
-        <WeeklyGoalsPanel
-          :commitments="commitments"
-          @add="openCommitmentModal(null)"
-          @edit="openCommitmentModal"
-          @delete="removeCommitment"
-        />
-
-        <CelebrationFeed />
+        <CircleCard @open-profile="openFriendProfile" />
 
         <FriendSearch />
       </template>
 
-      <SetCommitmentModal
-        :visible="showCommitmentModal"
-        :languages="languages"
-        :commitment="editingCommitment"
-        @close="showCommitmentModal = false; editingCommitment = null"
-        @save="saveCommitment"
-      />
+      <!-- Friend profile modal, leading with their garden -->
 
-      <!-- Profile modal: opened from both the leaderboard and the friends list -->
       <GardenerProfile
         v-if="friendProfile"
         mode="friend"
@@ -104,22 +83,13 @@ import { Eye, EyeOff, Sprout } from 'lucide-vue-next'
 import UsernameGate from './UsernameGate.vue'
 import FriendSearch from './FriendSearch.vue'
 import RequestsInbox from './RequestsInbox.vue'
-import FriendsList from './FriendsList.vue'
-import CircleLeaderboard from './CircleLeaderboard.vue'
+import CircleCard from './CircleCard.vue'
 import GardenerProfile from '../GardenerProfile.vue'
-import WeeklyGoalsPanel from './WeeklyGoalsPanel.vue'
-import SetCommitmentModal from './SetCommitmentModal.vue'
-import CelebrationFeed from './CelebrationFeed.vue'
-
-defineProps({
-  languages: { type: Array, default: () => [] }
-})
 
 const social = inject('social')
 const {
   profile,
   profileLoaded,
-  commitments,
   friends,
   circleWeekMinutes,
   leaderboard,
@@ -176,27 +146,8 @@ async function openFriendProfile(userId) {
   friendProfile.value = { ...base }
   const extras = await social.fetchProfileExtras(userId)
   if (extras && friendProfile.value && friendProfile.value.friend_id === userId) {
-    friendProfile.value = { ...friendProfile.value, bio: extras.bio, avatar_variant: extras.avatar_variant, avatar_companion: extras.avatar_companion, garden_name: extras.garden_name }
+    friendProfile.value = { ...friendProfile.value, bio: extras.bio, avatar_variant: extras.avatar_variant, garden_name: extras.garden_name }
   }
-}
-
-// ── Commitments ────────────────────────────────────────────────────────────
-const showCommitmentModal = ref(false)
-const editingCommitment = ref(null)
-
-function openCommitmentModal(commitment) {
-  editingCommitment.value = commitment
-  showCommitmentModal.value = true
-}
-
-async function removeCommitment(commitment) {
-  await social.deleteCommitment(commitment.id)
-}
-
-async function saveCommitment({ language, targetMinutes }) {
-  await social.setCommitment(language, targetMinutes)
-  showCommitmentModal.value = false
-  editingCommitment.value = null
 }
 
 onMounted(() => {

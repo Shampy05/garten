@@ -1,5 +1,5 @@
 <template>
-  <div v-if="rows.length > 0" class="gp-card gp-pad">
+  <div v-if="rows.length > 0" class="pt-1">
     <div class="flex items-baseline justify-between mb-5">
       <div class="flex items-center gap-1.5">
         <h3 class="gp-title text-lg">Fluency Horizon</h3>
@@ -28,7 +28,7 @@
           <span class="text-sm font-medium text-stone-700 truncate">{{ row.name }}</span>
           <span
             v-if="row.badge"
-            class="text-[10px] font-semibold text-garden-700 bg-garden-50 ring-1 ring-garden-100 px-1.5 py-0.5 rounded-full whitespace-nowrap"
+            class="text-[10px] font-semibold text-garden-700 bg-garden-50 ring-1 ring-garden-100 px-1.5 py-0.5 rounded-lg whitespace-nowrap"
           >
             {{ row.badge }}
           </span>
@@ -38,7 +38,7 @@
         </div>
 
         <!-- Track with CEFR milestone ticks -->
-        <div class="relative w-full bg-stone-100 rounded-full h-2.5 overflow-hidden ring-1 ring-inset ring-black/5">
+        <div class="relative w-full bg-stone-100 h-2.5 overflow-hidden ring-1 ring-inset ring-black/5">
           <div class="absolute inset-0 flex">
             <div
               v-if="row.priorPct > 0"

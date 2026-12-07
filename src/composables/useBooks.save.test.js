@@ -44,8 +44,16 @@ vi.mock('../lib/supabase.js', () => ({
 vi.mock('./useToast.js', () => ({ useToast: () => ({ error: vi.fn(), success: vi.fn() }) }))
 vi.mock('./useAuth.js', () => ({ useAuth: () => ({ userId: ref('u1') }) }))
 
+import { computed } from 'vue'
 import { useBooks } from './useBooks.js'
-import { useShelves } from './useShelves.js'
+
+// The Library's shelves are gone; group savedBooks by status directly so these
+// tests still check that a save lands in memory with the right status.
+function useShelves() {
+  const { savedBooks } = useBooks()
+  const by = (s) => computed(() => savedBooks.value.filter((b) => b.record?.status === s))
+  return { queue: by('want_to_read'), active: by('reading'), finished: by('read') }
+}
 
 describe('saveBook — end-to-end', () => {
   let _reset

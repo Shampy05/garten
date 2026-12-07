@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T00:00:00Z",
+  "title": "Design System: Garten",
+  "extensions": {
+    "colorMeta": {
+      "cover": {
+        "role": "primary",
+        "displayName": "Cover Green",
+        "tonalRamp": [
+          "#11241a",
+          "#183123",
+          "#1f3d2b",
+          "#2b4f38",
+          "#3a6346",
+          "#5f7f62",
+          "#93a98a",
+          "#dde5d0"
+        ]
+      },
+      "cover-rule": {
+        "role": "neutral",
+        "displayName": "Cover Rule"
+      },
+      "cover-cream": {
+        "role": "neutral",
+        "displayName": "Cover Cream"
+      },
+      "cover-sage": {
+        "role": "neutral",
+        "displayName": "Cover Sage"
+      },
+      "gold": {
+        "role": "primary",
+        "displayName": "Gold Foil",
+        "tonalRamp": [
+          "#4a3a10",
+          "#8a6a1f",
+          "#b0902f",
+          "#d8b65c",
+          "#e9cf7d",
+          "#f1dea3",
+          "#f7ebc8",
+          "#fcf6e6"
+        ]
+      },
+      "gold-soft": {
+        "role": "secondary",
+        "displayName": "Soft Foil",
+        "tonalRamp": [
+          "#4a3a10",
+          "#8a6a1f",
+          "#b0902f",
+          "#d8b65c",
+          "#e9cf7d",
+          "#f1dea3",
+          "#f7ebc8",
+          "#fcf6e6"
+        ]
+      },
+      "gold-deep": {
+        "role": "secondary",
+        "displayName": "Deep Foil",
+        "tonalRamp": [
+          "#4a3a10",
+          "#8a6a1f",
+          "#b0902f",
+          "#d8b65c",
+          "#e9cf7d",
+          "#f1dea3",
+          "#f7ebc8",
+          "#fcf6e6"
+        ]
+      },
+      "official": {
+        "role": "secondary",
+        "displayName": "Official Red",
+        "tonalRamp": [
+          "#4a1410",
+          "#7a2019",
+          "#a02d23",
+          "#c2362b",
+          "#d6604f",
+          "#e5917f",
+          "#f1c4b9",
+          "#faebe7"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Guilloche Page"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Booklet Paper"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Page Ink",
+        "tonalRamp": [
+          "#121612",
+          "#252b25",
+          "#343c33",
+          "#434d41",
+          "#56645a",
+          "#667063",
+          "#b4bca9",
+          "#e8ebdf"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "tonalRamp": [
+          "#121612",
+          "#252b25",
+          "#343c33",
+          "#434d41",
+          "#56645a",
+          "#667063",
+          "#b4bca9",
+          "#e8ebdf"
+        ]
+      },
+      "stone-200": {
+        "role": "neutral",
+        "displayName": "Empty Track",
+        "tonalRamp": [
+          "#121612",
+          "#252b25",
+          "#343c33",
+          "#434d41",
+          "#56645a",
+          "#667063",
+          "#b4bca9",
+          "#e8ebdf"
+        ]
+      },
+      "stone-400": {
+        "role": "neutral",
+        "displayName": "Placeholder Stone",
+        "tonalRamp": [
+          "#121612",
+          "#252b25",
+          "#343c33",
+          "#434d41",
+          "#56645a",
+          "#667063",
+          "#b4bca9",
+          "#e8ebdf"
+        ]
+      },
+      "garden-600": {
+        "role": "primary",
+        "displayName": "Booklet Green 600",
+        "tonalRamp": [
+          "#11241a",
+          "#183123",
+          "#1f3d2b",
+          "#2b4f38",
+          "#3a6346",
+          "#5f7f62",
+          "#93a98a",
+          "#dde5d0"
+        ]
+      },
+      "garden-800": {
+        "role": "primary",
+        "displayName": "Cover Green Pressed",
+        "tonalRamp": [
+          "#11241a",
+          "#183123",
+          "#1f3d2b",
+          "#2b4f38",
+          "#3a6346",
+          "#5f7f62",
+          "#93a98a",
+          "#dde5d0"
+        ]
+      },
+      "garden-900": {
+        "role": "primary",
+        "displayName": "Cover Green Active",
+        "tonalRamp": [
+          "#11241a",
+          "#183123",
+          "#1f3d2b",
+          "#2b4f38",
+          "#3a6346",
+          "#5f7f62",
+          "#93a98a",
+          "#dde5d0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "mark": {
+        "displayName": "Mark",
+        "purpose": "GARTEN wordmark on the cover; gold, uppercase, width 125%."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Language name on the passport page and each tab's title (pp-h1)."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Figure-cell numbers (pp-num)."
+      },
+      "numeral-sm": {
+        "displayName": "Numeral Sm",
+        "purpose": "Word-valued figures such as the top language name, in language ink."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings (gp-title)."
+      },
+      "cta": {
+        "displayName": "Cta",
+        "purpose": "Primary button text."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default UI text."
+      },
+      "sub": {
+        "displayName": "Sub",
+        "purpose": "Stage line under the language name."
+      },
+      "nav": {
+        "displayName": "Nav",
+        "purpose": "Cover nav tabs."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Helper text, tab text, stamp notes; most-used size."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Small caps under a figure (gp-label)."
+      },
+      "mrz": {
+        "displayName": "Mono data",
+        "purpose": "The seeds badge."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Entry stamps (pp-session-stamp)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "card, card-hover, hero and pill are all none: paper lies flat; separate with 1px rules."
+      }
+    ],
+    "motion": [
+      {
+        "name": "stamp",
+        "value": "stamp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; scale 1.15 -> 1 at constant --stamp-rot (-14deg), opacity 0 -> 1",
+        "purpose": "The one authored moment: the plot's growth HUD plate re-presses when the open plot's last-watered date moves forward. Never on page flips."
+      },
+      {
+        "name": "state-change",
+        "value": "150ms colour transition",
+        "purpose": "Hover/active colour and border changes on buttons, tabs, chips. Nothing moves."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all animation/transition durations -> 0.001ms",
+        "purpose": "Global prefers-reduced-motion guard; the stamp simply appears."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "texture": {
+      "name": "guilloche",
+      "value": "repeating-radial-gradient(circle at 115% -10%, transparent 0 11px, rgba(31,61,43,0.045) 11px 12px) fixed, #eef1e4",
+      "purpose": "Body page print texture; the only sanctioned repeating gradient."
+    },
+    "rasters": "None shipped in this build. Plot art is a procedural placeholder (plotRenderer.js) until the user draws sprites to the spriteAtlas.js contract."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The booklet's one loud control: solid cover green with gold expanded caps.",
+      "html": "<button class=\"ds-btn-primary\">Log a session</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 32px;background:#1f3d2b;color:#e9cf7d;border:0;border-radius:3px;font-family:Archivo,sans-serif;font-weight:800;font-size:16px;font-stretch:118%;letter-spacing:.06em;text-transform:uppercase;transition:background-color 150ms;cursor:pointer}.ds-btn-primary:hover{background:#183123}.ds-btn-primary:active{background:#11241a;transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid #8a6a1f;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet secondary action with an ink hairline.",
+      "html": "<button class=\"ds-btn-ghost\">Arrange</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;background:transparent;color:#1b211d;border:1px solid rgba(27,33,29,.4);border-radius:3px;font-family:Archivo,sans-serif;font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;transition:border-color 150ms,background-color 150ms;cursor:pointer}.ds-btn-ghost:hover{border-color:#1b211d;background:rgba(31,61,43,.05)}.ds-btn-ghost:focus-visible{outline:2px solid #8a6a1f;outline-offset:2px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Hairline field that firms to ink on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Hours per week\">",
+      "css": ".ds-input{width:100%;padding:8px 12px;background:rgba(255,255,255,.7);color:#1b211d;border:1px solid #c9cfbd;border-radius:3px;font-family:Archivo,sans-serif;font-size:14px;transition:border-color 150ms,background-color 150ms}.ds-input::placeholder{color:#667063}.ds-input:focus{outline:none;border-color:#1b211d;background:#fff}"
+    },
+    {
+      "name": "Cover Nav",
+      "kind": "nav",
+      "refersTo": "cover-nav-tab",
+      "description": "Four equal tabs on the cover band; gold inset underline on the active one.",
+      "html": "<nav class=\"ds-nav\"><a class=\"is-active\">My Garden</a><a>Library</a><a>Words</a><a>Friends</a></nav>",
+      "css": ".ds-nav{display:flex;background:#1f3d2b;border-top:1px solid #3d5a47;padding:0 12px}.ds-nav a{flex:1;text-align:center;padding:10px 4px 12px;font-family:Archivo,sans-serif;font-size:13px;font-weight:600;letter-spacing:.02em;color:#b9c4b4;cursor:pointer;transition:color 150ms}.ds-nav a:hover{color:#fff}.ds-nav a.is-active{color:#fff;box-shadow:inset 0 -3px 0 #d8b65c}"
+    },
+    {
+      "name": "Language Tabs",
+      "kind": "chip",
+      "refersTo": "language-tab",
+      "description": "Square page tabs; the open page is filled solid in its language ink.",
+      "html": "<div class=\"ds-ltabs\"><button class=\"is-open\" style=\"--ink:#3b4bd8\">German</button><button>French</button><button>Bengali</button></div>",
+      "css": ".ds-ltabs{display:flex;gap:6px}.ds-ltabs button{padding:4px 10px;font-family:Archivo,sans-serif;font-size:12px;font-weight:600;color:#1b211d;background:#f7f8f1;border:1px solid #c9cfbd;border-radius:0;cursor:pointer;transition:border-color 150ms}.ds-ltabs button:hover{border-color:#667063}.ds-ltabs button.is-open{background:var(--ink);border-color:var(--ink);color:#fff}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A paper sheet on the page: 1px hairline, 4px corners, no shadow.",
+      "html": "<div class=\"ds-card\"><h3>Log a session</h3><p>Pick a language to begin.</p></div>",
+      "css": ".ds-card{background:#f7f8f1;border:1px solid #c9cfbd;border-radius:4px;padding:16px;color:#1b211d;font-family:Archivo,sans-serif}.ds-card h3{margin:0 0 4px;font-size:18px;font-weight:800;font-stretch:112%}.ds-card p{margin:0;font-size:14px;color:#56645a}"
+    },
+    {
+      "name": "Entry Stamp",
+      "kind": "custom",
+      "refersTo": "session-stamp",
+      "description": "A logged session pressed onto the page in its language's ink, tilted like hand stamping.",
+      "html": "<div class=\"ds-stamp\" style=\"--ink:#3b4bd8\"><span>German · Reading</span><span>1h 13m</span><i style=\"width:61%\"></i></div>",
+      "css": ".ds-stamp{display:inline-block;min-width:160px;padding:6px 8px;border:2px solid var(--ink);color:var(--ink);font-family:'Azeret Mono',monospace;font-weight:600;font-size:11px;line-height:1.3;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-1.5deg)}.ds-stamp span{display:block}.ds-stamp i{display:block;height:5px;margin-top:6px;background:var(--ink)}"
+    },
+    {
+      "name": "Figure Cell",
+      "kind": "custom",
+      "refersTo": "figure-cell",
+      "description": "Ink rule over an expanded numeral and a small caps label.",
+      "html": "<div class=\"ds-cell\"><div class=\"n\">5</div><div class=\"l\">Day streak</div></div>",
+      "css": ".ds-cell{border-top:1px solid #1b211d;padding-top:6px;width:110px;font-family:Archivo,sans-serif;color:#1b211d}.ds-cell .n{font-size:28px;font-weight:800;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}.ds-cell .l{margin-top:4px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#56645a}"
+    },
+    {
+      "name": "Plot HUD Plate",
+      "description": "Dark 78% cover-green plate with 2px stepped pixel corners, laid over the pixel plot for the name + stage, growth line and actions.",
+      "html": "<div class=\"plot-hud\">German <span>SPROUT</span></div>",
+      "css": ".plot-hud{background:rgba(17,36,26,.78);color:#f7f8f1;padding:4px 8px;clip-path:polygon(2px 0,calc(100% - 2px) 0,100% 2px,100% calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,0 calc(100% - 2px),0 2px)}"
+    },
+    {
+      "name": "Floating Log Button",
+      "description": "Pill FAB in cover green with gold caps, drop shadow and faint gold ring; appears on My Garden once the inline log button scrolls away.",
+      "html": "<button class=\"log-fab\">Log</button>",
+      "css": ".log-fab{position:fixed;right:1rem;bottom:1.25rem;height:56px;padding:0 20px 0 16px;border-radius:9999px;background:#1f3d2b;color:#e9cf7d;font:800 15px Archivo;font-stretch:118%;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 6px 18px rgba(17,36,26,.32),0 0 0 2px rgba(216,182,92,.55)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Plant Passport",
+    "overview": "**Creative North Star: \"The Plant Passport\"**\n\nEvery screen is a page of a forest-green booklet. The cover band carries the GARTEN mark in gold foil; below it the page is a pale green tint with a faint guilloche of security-print rings radiating from the top-right corner (a `repeating-radial-gradient` of 1px rings every 12px at 4.5% cover-green, fixed to the viewport). Surfaces lie flat on that page and separate with 1px rules, never with lift. Each language is a page, each logged session is an entry stamp pressed in that language's ink, and the pixel plot is the hero, a game screen labelled with HUD plates.\n\nThe register is official, inked and warm: wide grotesque caps for marks and numbers, a monospace for anything a border officer would print, hairlines everywhere. Density is moderate; the page reads top to bottom like a document rather than a dashboard of floating cards. Colour is disciplined: green and gold belong to the booklet, the user's language colours are the only other hues and appear only as ink.\n\nPlot art is a procedural placeholder until the user draws sprites. This build produced no shipping rasters; when sprite art lands, it sits inside the plot frame and inherits its rules.",
+    "keyCharacteristics": [
+      "Forest-green cover band with gold foil mark; guilloche page beneath.",
+      "Flat paper surfaces, 1px rules, near-square corners (1-4px).",
+      "Archivo variable width: expanded for the mark, headings, numerals and the primary CTA; normal width for reading text.",
+      "Azeret Mono for machine lines, stamps, counters and the seeds badge.",
+      "Language colours are stamp ink: borders, text, solid tab fills, thin bars. Never a wash.",
+      "One authored motion: the plot stamp presses in when a session is logged. Everything else changes instantly."
+    ],
+    "rules": [
+      {
+        "name": "The Ink, Not Wash Rule",
+        "body": "A language colour is applied the way a rubber stamp applies ink: as text, a 2-3px border, a solid fill on the open language tab, or a thin solid bar. It is never laid down as a tinted background behind content.",
+        "section": "colors"
+      },
+      {
+        "name": "The Foil Stays On The Cover Rule",
+        "body": "Gold appears on the cover band (mark, seeds badge, nav underline) and on the primary button's text, which is a piece of cover. It does not decorate the page.",
+        "section": "colors"
+      },
+      {
+        "name": "The Width Means Rank Rule",
+        "body": "Width, not colour or size alone, signals officialness: 125% for the mark, 118% for headings and CTA, 112% for numerals and titles, normal width for reading text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Printer Rule",
+        "body": "Anything machine-printed (stamps, counts, dates in the session ledger) is Azeret Mono, uppercase, tracked. Prose is never set in mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "No surface lifts. Separation is a rule, a material change, or whitespace; never a drop shadow, glow or blur.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** separate surfaces with 1px rules: ink (#1b211d) for structure, hairline (#c9cfbd) for subdivision.",
+      "**Do** apply language colour as ink: text, 2-3px borders, a solid open-tab fill, thin solid bars.",
+      "**Do** use Archivo width to rank: 125% mark, 118% headings and CTA, 112% numerals and titles.",
+      "**Do** set machine-printed data (stamps, counts) in Azeret Mono, uppercase and tracked.",
+      "**Do** keep corners at paper softness (1-4px) and reserve full rounding for real circles (dots, avatars) and the floating Log button.",
+      "**Do** keep the stamp press as the only authored motion and let it replay only on a newly logged session."
+    ],
+    "donts": [
+      "**Don't** use gradients, gloss or sheen on any surface (the guilloche rings on the page are the sole repeating-gradient, and they are print texture, not a fill).",
+      "**Don't** use backdrop blur or frosted panels.",
+      "**Don't** use drop shadows or glow shadows; the shadow tokens are `none` on purpose.",
+      "**Don't** mark a card or row with a one-sided coloured accent bar.",
+      "**Don't** shape chips, tabs or buttons as pills.",
+      "**Don't** lay a language colour down as a tinted wash behind content.",
+      "**Don't** put gold on the page outside the primary button's text.",
+      "**Don't** add entrance choreography, looping decoration, or hover lifts; state changes are instant."
+    ]
+  }
+}

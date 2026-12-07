@@ -8,9 +8,9 @@
 
       <button
         @click="selectLanguage(null)"
-        class="px-3.5 py-1.5 rounded-full text-sm font-medium transition-all duration-200"
-        :class="!selectedLanguage ? 'text-white shadow-pill' : 'bg-white border border-line text-stone-600 hover:border-stone-300 hover:text-stone-800'"
-        :style="!selectedLanguage ? { backgroundColor: '#3f3f46' } : {}"
+        class="px-3.5 py-1.5 border text-sm font-semibold transition-colors duration-150"
+        :class="!selectedLanguage ? 'text-white' : 'bg-paper border-line text-ink hover:border-stone-400'"
+        :style="!selectedLanguage ? { backgroundColor: '#1b211d', borderColor: '#1b211d' } : {}"
       >
         All Languages
       </button>
@@ -19,11 +19,11 @@
         v-for="lang in languages"
         :key="lang.id"
         @click="selectLanguage(lang.id)"
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all duration-200"
-        :class="selectedLanguage === lang.id ? 'text-white shadow-pill' : 'bg-white border border-line text-stone-600 hover:border-stone-300 hover:text-stone-800'"
-        :style="selectedLanguage === lang.id ? { backgroundColor: lang.color } : {}"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 border text-sm font-semibold transition-colors duration-150"
+        :class="selectedLanguage === lang.id ? 'text-white' : 'bg-paper border-line text-ink hover:border-stone-400'"
+        :style="selectedLanguage === lang.id ? { backgroundColor: lang.color, borderColor: lang.color } : {}"
       >
-        <span v-if="selectedLanguage !== lang.id" class="w-2 h-2 rounded-full" :style="{ backgroundColor: lang.color }"></span>
+        <span v-if="selectedLanguage !== lang.id" class="w-2 h-2" :style="{ backgroundColor: lang.color }"></span>
         {{ nameFor(lang.id) }}
       </button>
     </div>
@@ -35,8 +35,8 @@
         v-for="type in selectedLanguageObj.types"
         :key="type"
         @click="toggleType(type)"
-        class="px-3.5 py-1.5 rounded-full text-sm font-medium transition-all duration-200 capitalize"
-        :class="selectedTypes.includes(type) ? 'text-white shadow-pill' : 'bg-white border border-line text-stone-600 hover:border-stone-300 hover:text-stone-800'"
+        class="px-3.5 py-1.5 border text-sm font-semibold transition-colors duration-150 capitalize"
+        :class="selectedTypes.includes(type) ? 'text-white' : 'bg-paper border-line text-ink hover:border-stone-400'"
         :style="selectedTypes.includes(type) ? { backgroundColor: selectedLanguageObj.color } : {}"
       >
         {{ type }}

@@ -1,31 +1,36 @@
 <template>
   <form class="gp-card gp-pad space-y-3" @submit.prevent="submit">
-    <div class="flex items-center gap-2">
-      <h3 class="gp-title text-sm uppercase tracking-wider text-stone-500">Plant a word</h3>
-      <span class="text-[11px] text-stone-400">New words start as seeds, due for review today.</span>
+    <div>
+      <h2 class="gp-title text-lg">Add a word</h2>
+      <p class="text-[13px] text-muted mt-0.5">It shows up for review today, then less often as you learn it.</p>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label class="block text-xs font-medium text-stone-500 mb-1">Word or phrase</label>
+        <label for="capture-term" class="block text-xs font-medium text-stone-500 mb-1">Word or phrase</label>
         <input
+          id="capture-term"
           ref="termInput"
           v-model="term"
           type="text"
           class="gp-input"
           placeholder="e.g. die Gelassenheit"
           maxlength="200"
+          autocomplete="off"
+          autocapitalize="off"
         />
       </div>
       <div>
-        <label class="block text-xs font-medium text-stone-500 mb-1">Meaning</label>
+        <label for="capture-meaning" class="block text-xs font-medium text-stone-500 mb-1">Meaning</label>
         <div class="flex items-center gap-1">
           <input
+            id="capture-meaning"
             v-model="meaning"
             type="text"
             class="gp-input flex-1 min-w-0"
             placeholder="e.g. calmness, composure"
             maxlength="500"
+            autocomplete="off"
           />
           <button
             type="button"
@@ -39,6 +44,7 @@
             <Search v-else :size="14" />
           </button>
         </div>
+        <p v-if="lookupError" class="text-[11px] text-stone-400 mt-1">{{ lookupError }}</p>
         <div
           v-if="alternatives.length > 1"
           class="flex flex-wrap gap-1.5 mt-1.5"
@@ -49,7 +55,7 @@
             type="button"
             @click="meaning = alt"
             :class="meaning === alt ? 'bg-garden-600 text-white' : 'bg-white border border-line text-stone-600 hover:border-garden-200 hover:bg-garden-50'"
-            class="px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors"
+            class="px-2 py-0.5 rounded-lg text-[11px] font-medium transition-colors"
           >
             {{ alt }}
           </button>
@@ -57,87 +63,89 @@
       </div>
     </div>
 
-    <!-- Part of speech — universal (unlike gender, every language has
-         nouns/verbs/adjectives), so always offered. Also gates the gender
-         row below: gender only means something for a noun. -->
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <span class="text-xs font-medium text-stone-500">Part of speech</span>
-      <button
-        v-for="t in WORD_TYPES"
-        :key="t"
-        type="button"
-        @click="wordType = wordType === t ? '' : t"
-        class="px-2.5 py-1 rounded-full text-xs font-medium transition-all"
-        :class="wordType === t ? 'bg-stone-800 text-white shadow-pill' : 'bg-white border border-line text-stone-600 hover:border-stone-300'"
-      >
-        {{ WORD_TYPE_LABELS[t] }}
-      </button>
+    <!-- Optional details: part of speech, gender, context, tags. Folded away
+         so the default form is just word, meaning and language. -->
+    <div v-if="showMore" class="space-y-3 pt-1">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-xs font-medium text-stone-500">Part of speech</span>
+        <button
+          v-for="t in WORD_TYPES"
+          :key="t"
+          type="button"
+          @click="wordType = wordType === t ? '' : t"
+          class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
+          :class="wordType === t ? 'bg-stone-800 text-white' : 'bg-white border border-line text-stone-600 hover:border-stone-300'"
+          :aria-pressed="wordType === t"
+        >
+          {{ WORD_TYPE_LABELS[t] }}
+        </button>
+      </div>
+
+      <!-- Gender: only for languages that have it, only the genders that
+           language has, and only for nouns (or untagged words). -->
+      <div v-if="availableGenders.length && isNounlike(wordType)" class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-xs font-medium text-stone-500">Gender</span>
+        <button
+          v-for="g in availableGenders"
+          :key="g"
+          type="button"
+          @click="gender = gender === g ? '' : g"
+          class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all"
+          :class="gender === g ? 'bg-garden-600 text-white' : 'bg-white border border-line text-stone-600 hover:border-garden-200'"
+          :aria-pressed="gender === g"
+        >
+          {{ GENDER_LABELS[g] }}
+        </button>
+      </div>
+
+      <div>
+        <label for="capture-note" class="block text-xs font-medium text-stone-500 mb-1">Context or example <span class="font-normal text-stone-400">(optional)</span></label>
+        <input id="capture-note" v-model="note" type="text" class="gp-input" placeholder="the sentence where you met it" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-stone-500 mb-1">Tags <span class="font-normal text-stone-400">(optional, e.g. "kitchen")</span></label>
+        <div class="gp-input flex items-center focus-within:ring-2 focus-within:ring-garden-500/40 focus-within:border-garden-400">
+          <TagInput v-model="tags" />
+        </div>
+      </div>
     </div>
 
-    <!-- Grammatical gender — only for languages that actually have one, and
-         only the genders that language has (e.g. no "Neuter" pill for
-         French), and only when the word is a noun (or untagged). Purely
-         optional: most planted words are ungendered or the gardener just
-         doesn't know it yet. -->
-    <div v-if="availableGenders.length && isNounlike(wordType)" class="flex items-center gap-1.5 flex-wrap">
-      <span class="text-xs font-medium text-stone-500">Gender</span>
-      <button
-        v-for="g in availableGenders"
-        :key="g"
-        type="button"
-        @click="gender = gender === g ? '' : g"
-        class="px-2.5 py-1 rounded-full text-xs font-medium transition-all"
-        :class="gender === g ? 'bg-garden-600 text-white shadow-pill' : 'bg-white border border-line text-stone-600 hover:border-garden-200'"
-      >
-        {{ GENDER_LABELS[g] }}
-      </button>
-    </div>
-
-    <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
-      <div class="sm:w-44 flex-shrink-0">
-        <label class="block text-xs font-medium text-stone-500 mb-1">Language</label>
-        <select v-model="languageId" class="gp-input" @change="onLanguageChange">
+    <div class="flex flex-wrap items-end gap-3">
+      <div v-if="languages.length > 1" class="w-full sm:w-44 flex-shrink-0">
+        <label for="capture-language" class="block text-xs font-medium text-stone-500 mb-1">Language</label>
+        <select id="capture-language" v-model="languageId" class="gp-input">
           <option v-for="lang in languages" :key="lang.id" :value="lang.id">{{ lang.name }}</option>
         </select>
       </div>
 
-      <div class="flex-1">
-        <button
-          v-if="!showNote"
-          type="button"
-          @click="showNote = true"
-          class="text-xs text-stone-400 hover:text-stone-600 transition-colors"
-        >
-          + add context & tags
-        </button>
-        <template v-else>
-          <label class="block text-xs font-medium text-stone-500 mb-1">Context or example <span class="font-normal text-stone-400">(optional)</span></label>
-          <input v-model="note" type="text" class="gp-input" placeholder="the sentence where you met it" />
-          <label class="block text-xs font-medium text-stone-500 mb-1 mt-2">Tags <span class="font-normal text-stone-400">(optional — group into themed sets like "kitchen")</span></label>
-          <div class="gp-input flex items-center focus-within:ring-2 focus-within:ring-garden-500/40 focus-within:border-garden-400">
-            <TagInput v-model="tags" />
-          </div>
-        </template>
-      </div>
+      <button
+        type="button"
+        @click="showMore = !showMore"
+        class="text-xs text-stone-500 hover:text-stone-800 transition-colors py-2"
+        :aria-expanded="showMore"
+      >
+        {{ showMore ? 'Fewer details' : 'More details' }}
+      </button>
 
       <button
         type="submit"
         :disabled="!canSubmit || submitting"
-        class="gp-btn-primary px-5 py-2 text-sm inline-flex items-center gap-1.5 flex-shrink-0"
+        class="gp-btn-primary px-5 py-2 text-sm inline-flex items-center gap-1.5 flex-shrink-0 ml-auto"
       >
         <Sprout :size="14" />
-        Plant
+        Add
       </button>
     </div>
 
     <p v-if="duplicateNote" class="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
       {{ duplicateNote }}
     </p>
+    <p v-else-if="plantedNote" class="text-xs text-garden-700" role="status">{{ plantedNote }}</p>
   </form>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Sprout, Search, Loader2 } from 'lucide-vue-next'
 import { useVocab } from '../../composables/useVocab.js'
 import { lookupWord } from '../../lib/dictLookup.js'
@@ -156,12 +164,9 @@ const props = defineProps({
   // the source book.
   presetLanguageId: { type: String, default: null },
   sourceBookId: { type: String, default: null },
-  // v-model: the active language filter the parent owns. The form's select
-  // becomes the user-facing way to change the list filter as well.
-  languageFilter: { type: String, default: null },
 })
 
-const emit = defineEmits(['added', 'update:languageFilter'])
+const emit = defineEmits(['added'])
 
 const vocab = useVocab()
 
@@ -171,7 +176,9 @@ const note = ref('')
 const gender = ref('')
 const wordType = ref('')
 const tags = ref([])
-const showNote = ref(false)
+const showMore = ref(false)
+const plantedNote = ref('')
+let plantedTimer = null
 const languageId = ref(null)
 const duplicateNote = ref('')
 const submitting = ref(false)
@@ -195,13 +202,12 @@ watch(languageId, () => { gender.value = '' })
 // would otherwise silently carry into the next Plant.
 watch(wordType, (t) => { if (!isNounlike(t)) gender.value = '' })
 
-// Default language: the parent's filter, the preset (capture-from-reading),
-// else the single tracked language, else the most recently studied one.
+// Default language: the preset (capture-from-reading or the Words tab's
+// filter), else the single tracked language, else the most recently studied one.
 function defaultLanguageId() {
-  if (props.languageFilter && props.languages.find((l) => l.id === props.languageFilter)) {
-    return props.languageFilter
+  if (props.presetLanguageId && props.languages.find((l) => l.id === props.presetLanguageId)) {
+    return props.presetLanguageId
   }
-  if (props.presetLanguageId) return props.presetLanguageId
   if (props.languages.length === 1) return props.languages[0].id
   let latest = null
   for (const e of props.entries) {
@@ -212,15 +218,9 @@ function defaultLanguageId() {
 }
 
 watch(
-  () => [props.languages.length, props.presetLanguageId, props.languageFilter],
+  () => [props.languages.length, props.presetLanguageId],
   () => {
-    // If the parent pushed an explicit filter, mirror it onto the form
-    // (round-trip with the chip bar). Otherwise, just guard against a stale
-    // or missing selection (e.g. the active language was removed).
-    if (props.languageFilter && props.languages.find((l) => l.id === props.languageFilter)) {
-      languageId.value = props.languageFilter
-      return
-    }
+    // Guard against a stale or missing selection (e.g. the language was removed).
     if (!languageId.value || !props.languages.find((l) => l.id === languageId.value)) {
       languageId.value = defaultLanguageId()
     }
@@ -228,9 +228,8 @@ watch(
   { immediate: true }
 )
 
-function onLanguageChange() {
-  emit('update:languageFilter', languageId.value)
-}
+onMounted(() => termInput.value?.focus())
+onBeforeUnmount(() => clearTimeout(plantedTimer))
 
 // Reset lookup alternatives when the user types a new term — the old chips
 // would otherwise stick around and confuse the next click.
@@ -264,15 +263,10 @@ async function lookupOne() {
   }
 }
 
-// Mirror every change to languageId (init, user pick, parent push) up to the
-// parent's filter so the form and the list stay locked together.
-watch(languageId, (id) => {
-  if (id != null) emit('update:languageFilter', id)
-})
-
 async function submit() {
   if (!canSubmit.value || submitting.value) return
   duplicateNote.value = ''
+  plantedNote.value = ''
   submitting.value = true
   try {
     const result = await vocab.addWord({
@@ -296,6 +290,10 @@ async function submit() {
       gender.value = ''
       wordType.value = ''
       tags.value = []
+      alternatives.value = []
+      plantedNote.value = `“${result.word.term}” added. It's ready to review today.`
+      clearTimeout(plantedTimer)
+      plantedTimer = setTimeout(() => { plantedNote.value = '' }, 4000)
       emit('added', result.word)
       termInput.value?.focus()
     }

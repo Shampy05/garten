@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
     <div v-if="visible" class="fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-24 px-4">
-      <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" @click="$emit('close')"></div>
+      <div class="absolute inset-0 bg-ink/40" @click="$emit('close')"></div>
 
       <div class="relative gp-card shadow-hero w-full max-w-md max-h-[70vh] overflow-y-auto z-10 animate-grow-in">
         <!-- Header -->
-        <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-stone-100 px-5 py-4 flex items-center justify-between rounded-t-2xl">
+        <div class="sticky top-0 z-10 bg-paper border-b border-line px-5 py-4 flex items-center justify-between rounded-t-2xl">
           <h2 class="gp-title text-lg text-stone-900">Language Seeds</h2>
           <div class="flex items-center gap-2">
             <button @click="showAddForm = !showAddForm"
@@ -49,7 +49,7 @@
                     v-for="type in ACTIVITY_TYPES"
                     :key="type"
                     @click="toggleType(type)"
-                    class="px-3 py-1 rounded-full text-xs font-medium border transition-colors"
+                    class="px-3 py-1 rounded-lg text-xs font-medium border transition-colors"
                     :class="selectedTypes.includes(type)
                       ? 'text-white border-transparent'
                       : 'text-stone-500 bg-stone-50 border-line hover:border-stone-300'"
@@ -126,7 +126,7 @@
               <div class="text-[10px] text-stone-400 mb-1.5 font-semibold uppercase tracking-widest">Activity Types</div>
               <div class="flex flex-wrap gap-1.5">
                 <span v-for="type in lang.types" :key="type"
-                  class="text-xs px-2.5 py-1 rounded-full font-medium"
+                  class="text-xs px-2.5 py-1 rounded-lg font-medium"
                   :style="{ backgroundColor: lang.color + '30', color: lang.color }"
                 >
                   {{ type }}

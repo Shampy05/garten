@@ -18,4 +18,4 @@ alter table public.activity_events
       'session', 'milestone', 'summary', 'bloom',
       'commitment_progress', 'circle_report', 'new_language',
       'reading_milestone', 'reading'
-    ));
+    )) not valid;  -- legacy vocab_mined rows stay; only new writes are checked

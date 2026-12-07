@@ -1,25 +1,38 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Azeret+Mono:wght@400;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* ---------------------------------------------------------------------------
-   Canvas — a warm paper gradient from sky to soil. Screens render directly
-   on it (no bg-gray-50 wrappers), which is what makes the app feel like one
-   garden journal rather than a stack of admin cards.
+   Plant Passport — every screen is a page of a forest-green booklet. The page
+   is a pale green tint with a faint guilloche (security-print rings) radiating
+   from the top-right corner; surfaces sit flat on it and separate with 1px
+   rules, never with drop shadows. Gold is foil on the cover only; language
+   colours are the stamp ink.
 --------------------------------------------------------------------------- */
+html {
+  background: #1f3d2b; /* overscroll above the cover band */
+}
+
 body {
-  @apply text-stone-800 antialiased;
+  @apply text-ink antialiased;
   background:
-    linear-gradient(
-      180deg,
-      #f3f7f0 0%,
-      #f7f6ef 40%,
-      #f5f1e6 100%
+    repeating-radial-gradient(
+      circle at 115% -10%,
+      transparent 0 11px,
+      rgba(31, 61, 43, 0.045) 11px 12px
     )
-    fixed;
-  font-feature-settings: 'cv02', 'cv03', 'cv04';
+    fixed,
+    #eef1e4;
+  font-family: Archivo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  caret-color: #1f3d2b;
+  scrollbar-color: #b4bca9 #eef1e4;
+}
+
+::selection {
+  background: rgba(216, 182, 92, 0.45);
+  color: #1b211d;
 }
 
 /* Numbers should line up in tables and stats. */
@@ -27,11 +40,24 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Consistent, keyboard-only focus ring across the app. */
+/* Display type runs wide; the brand mark and CTAs run widest. */
+.font-display {
+  font-stretch: 112%;
+  letter-spacing: -0.005em;
+}
+.stretch-wide {
+  font-stretch: 118%;
+}
+.stretch-max {
+  font-stretch: 125%;
+}
+
+/* Consistent, keyboard-only focus ring across the app: a gold-deep outline
+   that reads on both the cover and the page. */
 :focus-visible {
-  outline: 2px solid rgba(40, 122, 65, 0.55);
+  outline: 2px solid #8a6a1f;
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -45,17 +71,18 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Component layer — the shared building blocks of the redesign. Templates
-   compose these instead of hand-rolling card/button/input styles so future
-   design changes happen in one place.
+   Component layer — the shared building blocks. Templates compose these
+   instead of hand-rolling card/button/input styles so the passport look
+   changes in one place.
 --------------------------------------------------------------------------- */
 @layer components {
+  /* A sheet laid on the page: paper, 1px rule, square corners. */
   .gp-card {
-    @apply bg-white rounded-2xl border border-line shadow-card;
+    @apply bg-paper rounded-2xl border border-line;
   }
 
   .gp-card-hover {
-    @apply transition-all duration-300 hover:shadow-card-hover hover:-translate-y-0.5;
+    @apply transition-colors duration-150 hover:border-stone-400;
   }
 
   .gp-pad {
@@ -63,45 +90,115 @@ body {
   }
 
   .gp-title {
-    @apply font-display font-semibold text-stone-900;
+    @apply font-display font-extrabold text-ink;
+    font-stretch: 112%;
   }
 
+  /* The booklet's one loud control: solid cover green, gold expanded caps. */
   .gp-btn-primary {
-    @apply relative inline-flex items-center justify-center gap-2 rounded-xl
-      bg-gradient-to-b from-garden-500 to-garden-600 text-white font-semibold
-      shadow-pill transition-all duration-300
-      hover:from-garden-400 hover:to-garden-600 hover:shadow-lg
-      active:scale-[0.98]
-      disabled:opacity-50 disabled:pointer-events-none
-      overflow-hidden;
-  }
-
-  .gp-btn-primary::before {
-    content: '';
-    @apply absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent pointer-events-none;
+    @apply relative inline-flex items-center justify-center gap-2 rounded-lg
+      bg-cover text-gold-soft font-extrabold uppercase
+      transition-colors duration-150
+      hover:bg-garden-800 active:bg-garden-900 active:translate-y-px
+      disabled:opacity-50 disabled:pointer-events-none;
+    font-stretch: 118%;
+    letter-spacing: 0.06em;
   }
 
   .gp-btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line
-      bg-white text-stone-600 font-medium transition-colors
-      hover:bg-stone-50 hover:text-stone-800
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-ink/40
+      bg-transparent text-ink font-semibold transition-colors duration-150
+      hover:border-ink hover:bg-cover/5
       disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .gp-input {
-    @apply w-full rounded-xl border border-line bg-white px-3 py-2 text-stone-800
+    @apply w-full rounded-lg border border-line bg-white/70 px-3 py-2 text-ink
       placeholder:text-stone-400
-      focus:outline-none focus:ring-2 focus:ring-garden-500/40 focus:border-garden-400
-      transition-shadow;
+      focus:outline-none focus:border-ink focus:bg-white
+      transition-colors;
   }
 
   .gp-icon-btn {
-    @apply inline-flex items-center justify-center rounded-lg text-stone-400
-      hover:text-stone-600 hover:bg-stone-100 transition-colors;
+    @apply inline-flex items-center justify-center rounded-lg text-stone-500
+      hover:text-ink hover:bg-cover/5 transition-colors;
   }
 
   .gp-chip {
-    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors;
+    @apply inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-sm font-semibold transition-colors;
+  }
+
+  /* Machine-readable zone: data set as a passport's bottom line. */
+  .gp-mrz {
+    @apply font-mono text-ink;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+  }
+
+  /* The brand mark: gold foil, widest Archivo, tracked caps. */
+  .pp-mark {
+    @apply font-display font-extrabold uppercase text-gold leading-none;
+    font-size: 26px;
+    font-stretch: 125%;
+    letter-spacing: 0.08em;
+  }
+
+  /* A page heading: the language name on the passport page, and each
+     tab's title. */
+  .pp-h1 {
+    @apply font-display font-extrabold text-ink leading-none;
+    font-size: 28px;
+    font-stretch: 112%;
+    letter-spacing: -0.01em;
+    padding-bottom: 2px;
+  }
+
+  /* A figure cell: a 1px ink rule over an expanded numeral. */
+  .pp-cell {
+    @apply border-t border-ink pt-1.5 min-w-0;
+  }
+  .pp-num {
+    @apply font-display font-extrabold text-ink leading-none;
+    font-size: 24px;
+    font-stretch: 108%;
+  }
+
+  /* An entry stamp: a logged session pressed onto the page in its
+     language's ink (SessionStamp.vue). */
+  .pp-session-stamp {
+    @apply relative min-w-0 font-mono font-semibold uppercase border-2 px-2 py-1.5;
+    font-size: 11px;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    transform: rotate(var(--r, -1.5deg));
+  }
+  .pp-stamp-note {
+    @apply mt-1 font-sans font-normal normal-case text-xs text-muted truncate;
+    letter-spacing: 0;
+  }
+
+  /* Floating "Log a session" (opens LogSheet.vue): the cover green with its
+     gold lettering, the one element on the page allowed a shadow, because it
+     floats. */
+  .log-fab {
+    @apply fixed z-40 inline-flex items-center gap-2 rounded-full bg-cover text-gold-soft
+      font-display font-extrabold uppercase pl-4 pr-5 h-14
+      transition-colors duration-150 hover:bg-garden-800 active:bg-garden-900;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    font-size: 15px;
+    font-stretch: 118%;
+    letter-spacing: 0.06em;
+    box-shadow: 0 6px 18px rgba(17, 36, 26, 0.32), 0 0 0 2px rgba(216, 182, 92, 0.55);
+  }
+  .log-fab:active {
+    transform: scale(0.96);
+  }
+
+  /* A small caps label under a figure (the stat cells, digests). */
+  .gp-label {
+    @apply text-[11px] font-semibold uppercase text-muted;
+    letter-spacing: 0.08em;
   }
 }
 
@@ -239,4 +336,17 @@ body {
 @keyframes gs-bee-fly {
   from { offset-distance: 0%; }
   to   { offset-distance: 100%; }
+}
+
+/* Floating Log button: pops in, shrinks away while the sheet is open. */
+.fab-enter-active {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease-out;
+}
+.fab-leave-active {
+  transition: transform 140ms ease-in, opacity 120ms ease-in;
+}
+.fab-enter-from,
+.fab-leave-to {
+  opacity: 0;
+  transform: scale(0.6) translateY(12px);
 }

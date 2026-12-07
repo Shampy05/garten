@@ -31,238 +31,222 @@
         </div>
       </div>
     </div>
-    <div v-else class="max-w-6xl mx-auto px-4 py-8">
-      <!-- Mode toggle: My Garden / Library / Friends -->
-      <div class="flex justify-center mb-6 animate-fade-up">
-        <div class="inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded-full bg-white/80 backdrop-blur border border-line shadow-pill">
-          <button
-            @click="navView = 'garden'"
-            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
-            :class="navView === 'garden' ? 'bg-gradient-to-b from-garden-500 to-garden-600 text-white shadow-[0_6px_14px_-8px_rgba(32,96,53,0.8)]' : 'text-stone-500 hover:text-stone-700'"
-          >
-            <Sprout :size="15" /> My Garden
-          </button>
-          <button
-            @click="navView = 'library'"
-            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
-            :class="navView === 'library' ? 'bg-gradient-to-b from-garden-500 to-garden-600 text-white shadow-[0_6px_14px_-8px_rgba(32,96,53,0.8)]' : 'text-stone-500 hover:text-stone-700'"
-          >
-            <BookOpen :size="15" /> Library
-          </button>
-          <button
-            @click="navView = 'words'"
-            class="relative flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
-            :class="navView === 'words' ? 'bg-gradient-to-b from-garden-500 to-garden-600 text-white shadow-[0_6px_14px_-8px_rgba(32,96,53,0.8)]' : 'text-stone-500 hover:text-stone-700'"
-          >
-            <Leaf :size="15" /> Words
-            <!-- Words due for review wait inside the Word Garden -->
-            <span
-              v-if="vocab.dueCount.value > 0 && navView !== 'words'"
-              class="absolute top-0.5 right-1 w-2 h-2 rounded-full bg-garden-500"
-            ></span>
-          </button>
-          <button
-            @click="navView = 'friends'"
-            class="relative flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
-            :class="navView === 'friends' ? 'bg-gradient-to-b from-garden-500 to-garden-600 text-white shadow-[0_6px_14px_-8px_rgba(32,96,53,0.8)]' : 'text-stone-500 hover:text-stone-700'"
-          >
-            <Users :size="15" /> Friends
-            <!-- Pending friend requests wait inside the Friends view -->
-            <span
-              v-if="social.incomingRequests.value.length > 0 && navView !== 'friends'"
-              class="absolute top-0.5 right-1 w-2 h-2 rounded-full bg-garden-500"
-            ></span>
-          </button>
-        </div>
-      </div>
+    <template v-else>
+      <!-- Cover band: the booklet's forest-green cover — gold mark, seed
+           balance, account menu, and the four top-level sections as tabs. -->
+      <header class="bg-cover text-[#efe6cf]">
+        <div class="max-w-6xl mx-auto px-4 pt-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h1 class="pp-mark">Garten</h1>
+              <!-- Garden name replaces the tagline when set (editable in
+                   GardenerProfile). -->
+              <p class="hidden sm:block text-xs text-[#b9c4b4] truncate mt-0.5">{{ gardenName || 'Where your language learning grows.' }}</p>
+            </div>
+            <div class="flex items-center gap-2.5 flex-shrink-0">
+              <span
+                v-if="gardenPlots.available.value"
+                class="font-mono text-[12px] text-gold border border-gold px-2 py-0.5 tabular-nums uppercase tracking-[0.06em]"
+                title="Seeds to spend on your plots"
+              >{{ gardenPlots.state.value.balance }} seeds</span>
+                <!-- Account menu: identity + the chrome that used to crowd the header -->
+                <div class="relative flex-shrink-0" ref="userMenuRef">
+                  <button
+                    @click="userMenuOpen = !userMenuOpen"
+                    class="relative flex items-center gap-1 rounded-full p-0.5 pr-1.5 border border-cover-rule hover:border-gold transition-colors"
+                    :title="userEmail"
+                    aria-label="Account menu"
+                  >
+                    <BloomAvatar :seed="user?.id" :hours="totalLoggedHours" :variant="social.profile.value?.avatar_variant ?? null" :size="28" />
+                    <ChevronDown :size="14" class="text-[#b9c4b4] transition-transform" :class="{ 'rotate-180': userMenuOpen }" />
+                  </button>
 
+                  <Transition
+                    enter-active-class="transition duration-150 ease-out"
+                    enter-from-class="opacity-0 -translate-y-1 scale-95"
+                    enter-to-class="opacity-100 translate-y-0 scale-100"
+                    leave-active-class="transition duration-100 ease-in"
+                    leave-from-class="opacity-100 scale-100"
+                    leave-to-class="opacity-0 scale-95"
+                  >
+                    <div
+                      v-if="userMenuOpen"
+                      class="absolute right-0 mt-2 w-56 gp-card shadow-lg p-1.5 z-40 origin-top-right text-ink"
+                    >
+                      <div class="px-2.5 py-1.5">
+                        <div class="text-[10px] uppercase tracking-wider text-stone-400">Signed in as</div>
+                        <div class="text-sm font-medium text-stone-700 truncate">{{ userEmail }}</div>
+                      </div>
+                      <div class="h-px bg-line my-1"></div>
+                      <button @click="openProfile" class="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-colors">
+                        <User :size="16" class="text-stone-400" />
+                        My profile
+                      </button>
+                      <button @click="openLangManager" class="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-colors">
+                        <Settings :size="16" class="text-stone-400" />
+                        Manage languages
+                      </button>
+                      <div class="h-px bg-line my-1"></div>
+                      <button @click="signOutFromMenu" class="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-colors">
+                        <LogOut :size="16" class="text-stone-400" />
+                        Sign out
+                      </button>
+                    </div>
+                  </Transition>
+                </div>
+            </div>
+          </div>
+          <nav class="flex mt-3 border-t border-cover-rule -mx-1" aria-label="Sections">
+            <button
+              v-for="tab in NAV_TABS"
+              :key="tab.key"
+              @click="navView = tab.key"
+              class="relative flex-1 px-1 pt-2.5 pb-3 text-[13px] font-semibold tracking-[0.02em] whitespace-nowrap transition-colors"
+              :class="navView === tab.key ? 'text-white shadow-[inset_0_-3px_0_#d8b65c]' : 'text-[#b9c4b4] hover:text-white'"
+              :aria-current="navView === tab.key ? 'page' : undefined"
+            >
+              {{ tab.label }}
+              <!-- Words due for review / pending friend requests wait inside -->
+              <span
+                v-if="navView !== tab.key && ((tab.key === 'words' && vocab.dueCount.value > 0) || (tab.key === 'friends' && social.incomingRequests.value.length > 0))"
+                class="absolute top-2 ml-0.5 w-1.5 h-1.5 rounded-full bg-gold"
+              ><span class="sr-only">(new)</span></span>
+            </button>
+          </nav>
+        </div>
+      </header>
+
+    <div class="max-w-6xl mx-auto px-4 pt-5 pb-28">
       <template v-if="navView === 'garden'">
-      <!-- "Your Garden" generative hero — a deterministic scene grown from
-           the user's languages, entries, streak, chosen bloom + companion
-           and garden name. Pure data → layout, then SVG. Collapsible so
-           users who want the log CTA first can hide it once. -->
-      <div class="mb-6 animate-grow-in">
-        <GardenScene
+      <!-- The passport page: this language's plot as the visa photo, the
+           figures beneath it, today's seed, and the log CTA. Flat on the page
+           (no card) so it reads as one spread. Plots are one pixel-art plot
+           per language (src/lib/plotScene.js + components/garden/). -->
+      <section class="mb-8 animate-grow-in lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-10 lg:items-start" aria-label="Today">
+        <div class="min-w-0">
+        <PlotCarousel
           v-if="gardenSceneOpen"
-          :languages="data.languages"
+          :languages="languagesByRecent"
           :entries="data.entries"
           :streak="todayStreak"
-          :bloom-variant="social.profile.value?.avatar_variant ?? null"
-          :companion="social.profile.value?.avatar_companion ?? null"
-          :garden-name="gardenName"
-          :pressed="pressedBlooms"
+          :items="gardenPlots.items.value"
+          :seeds="gardenPlots.available.value ? gardenPlots.state.value.balance : null"
+          :words-reviewed-today="wordsReviewedToday"
+          :books-finished="booksFinishedByLanguage"
+          ref="plotCarousel"
           @collapse="gardenSceneOpen = false"
+          @arrange="(id) => { arrangeLanguageId = id }"
         />
         <button
           v-else
           @click="gardenSceneOpen = true"
-          class="w-full gp-card px-4 py-2.5 flex items-center justify-center gap-2 text-sm text-stone-500 hover:text-garden-600 hover:border-stone-300 transition-colors"
+          class="w-full border border-dashed border-stone-400 px-4 py-2.5 flex items-center justify-center gap-2 text-sm font-semibold text-muted hover:text-ink hover:border-ink transition-colors"
         >
           <Sprout :size="14" />
           Show your garden
         </button>
-      </div>
+        <PlotEditor
+          :visible="!!arrangeLanguage"
+          :language="arrangeLanguage"
+          :entries="data.entries"
+          :streak="todayStreak"
+          @close="arrangeLanguageId = null"
+          @update-style="updateLanguage"
+        />
+        </div>
 
-      <!-- Garden Status Card -->
-      <div class="gp-card gp-pad mb-6 relative overflow-hidden animate-grow-in">
-        <!-- soft botanical wash along the top edge, a touch fuller as the
-             garden's overall growth stage advances -->
-        <div class="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b to-transparent" :class="headerWashClasses"></div>
-        <!-- an extra sprig once the garden has properly bloomed -->
-        <svg
-          v-if="gardenStage === 'bloom' || gardenStage === 'flourish'"
-          class="pointer-events-none absolute top-2 right-4 w-10 h-10"
-          :class="gardenStage === 'flourish' ? 'opacity-[0.12]' : 'opacity-[0.08]'"
-          viewBox="0 0 40 40"
-          fill="none"
-          stroke="#287a41"
-          stroke-width="1.5"
-        >
-          <path d="M20 36 Q17 22 20 8" stroke-linecap="round" />
-          <path d="M20 20 Q13 17 10 10" stroke-linecap="round" />
-          <path d="M20 26 Q27 23 30 16" stroke-linecap="round" />
-          <path v-if="gardenStage === 'flourish'" d="M20 14 Q25 11 28 6" stroke-linecap="round" />
-        </svg>
-        <div class="relative">
-        <div class="flex items-start justify-between mb-4">
-          <div class="flex items-center gap-3 group">
-            <SproutIcon class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 transition-transform duration-500 group-hover:rotate-[-4deg] group-hover:scale-105" />
-            <div class="min-w-0">
-              <h1 class="font-display text-3xl sm:text-4xl font-bold text-stone-900 mb-0.5 tracking-tight">Garten</h1>
-              <!-- Garden name replaces the static tagline when set; the static
-                   copy stays as a small caption so the brand voice is still
-                   present. Editable from the GardenerProfile modal. -->
-              <p v-if="gardenName" class="text-sm sm:text-base text-stone-700 font-display leading-snug">
-                {{ gardenName }}
-              </p>
-              <p v-else class="text-sm sm:text-base text-stone-500">Where your language learning grows.</p>
-            </div>
+        <div class="min-w-0">
+        <!-- Figures: streak · today · this week -->
+        <div class="grid grid-cols-3 gap-3 mt-4 lg:mt-0">
+          <div class="pp-cell">
+            <div class="pp-num tabular-nums" :class="todayStreak > 0 ? '' : 'text-stone-400'">{{ todayStreak }}</div>
+            <div class="gp-label mt-1">Day streak</div>
           </div>
-          <!-- Account menu: identity + the chrome that used to crowd the header -->
-          <div class="relative flex-shrink-0" ref="userMenuRef">
-            <button
-              @click="userMenuOpen = !userMenuOpen"
-              class="relative flex items-center gap-1.5 rounded-full pl-1 pr-2 py-1 bg-white border border-line hover:border-stone-300 hover:shadow-pill transition-all"
-              :title="userEmail"
-              aria-label="Account menu"
-            >
-              <BloomAvatar :seed="user?.id" :hours="totalLoggedHours" :variant="social.profile.value?.avatar_variant ?? null" :companion="social.profile.value?.avatar_companion ?? null" :size="32" />
-              <ChevronDown :size="14" class="text-stone-400 transition-transform" :class="{ 'rotate-180': userMenuOpen }" />
-            </button>
-
-            <Transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0 -translate-y-1 scale-95"
-              enter-to-class="opacity-100 translate-y-0 scale-100"
-              leave-active-class="transition duration-100 ease-in"
-              leave-from-class="opacity-100 scale-100"
-              leave-to-class="opacity-0 scale-95"
-            >
-              <div
-                v-if="userMenuOpen"
-                class="absolute right-0 mt-2 w-56 gp-card shadow-card p-1.5 z-40 origin-top-right"
+          <div class="pp-cell">
+            <div class="pp-num tabular-nums" :class="todayMinutes > 0 ? '' : 'text-stone-400'">{{ todayMinutes > 0 ? fmtMinutes(todayMinutes) : '0m' }}</div>
+            <div class="gp-label mt-1">Tended today</div>
+          </div>
+          <div class="pp-cell">
+            <div class="flex items-start justify-between gap-1">
+              <div class="pp-num tabular-nums">{{ (weekMinutes / 60).toFixed(1) }}h</div>
+              <button
+                @click="goalEditing = !goalEditing"
+                class="gp-icon-btn w-6 h-6 -mr-1"
+                :aria-label="goalHours ? 'Edit weekly goal' : 'Set a weekly goal'"
+                :title="goalHours ? 'Edit weekly goal' : 'Set a weekly goal'"
               >
-                <div class="px-2.5 py-1.5">
-                  <div class="text-[10px] uppercase tracking-wider text-stone-400">Signed in as</div>
-                  <div class="text-sm font-medium text-stone-700 truncate">{{ userEmail }}</div>
-                </div>
-                <div class="h-px bg-line my-1"></div>
-                <button @click="openProfile" class="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-colors">
-                  <User :size="16" class="text-stone-400" />
-                  My profile
-                </button>
-                <button @click="openLangManager" class="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-colors">
-                  <Settings :size="16" class="text-stone-400" />
-                  Manage languages
-                </button>
-                <div class="h-px bg-line my-1"></div>
-                <button @click="signOutFromMenu" class="flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm text-stone-500 hover:bg-stone-50 hover:text-stone-700 transition-colors">
-                  <LogOut :size="16" class="text-stone-400" />
-                  Sign out
-                </button>
-              </div>
-            </Transition>
-          </div>
-        </div>
-
-        <div v-if="todayStreak > 0 || todayMinutes > 0" class="flex items-center gap-3 mb-3">
-          <span v-if="todayStreak > 0"
-            class="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 bg-orange-50 ring-1 ring-orange-100 px-2.5 py-1 rounded-full"
-          >
-            <Flame :size="14" class="fill-orange-500/20" />
-            {{ todayStreak }} day streak
-          </span>
-          <span v-if="todayMinutes > 0" class="text-sm text-stone-500">
-            {{ todayMinutes }}m tended today
-          </span>
-        </div>
-
-        <!-- Today's seed: one gentle next-best-action, computed from the data -->
-        <div
-          class="flex items-center gap-2 mb-4 px-3 py-2 rounded-xl border text-sm animate-fade-up"
-          :class="nextActionUi.classes"
-        >
-          <component :is="nextActionUi.icon" :size="15" class="flex-shrink-0" />
-          <span>{{ nextAction.message }}</span>
-        </div>
-
-        <!-- Weekly Goal -->
-        <div v-if="goalHours" class="mb-4">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-medium text-stone-500 uppercase tracking-wide">Weekly goal</span>
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs font-semibold text-stone-700 tabular-nums">
-                {{ (weekMinutes / 60).toFixed(1) }}h / {{ goalHours }}h
-              </span>
-              <button @click="goalEditing = !goalEditing" class="text-stone-400 hover:text-stone-600 transition-colors">
                 <Pencil :size="12" />
               </button>
             </div>
-          </div>
-          <div class="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden flex ring-1 ring-inset ring-black/5">
-            <div v-for="(seg, i) in goalSegments" :key="i"
-              class="h-2.5 transition-all duration-700 ease-out first:rounded-l-full last:rounded-r-full"
-              :style="{ width: seg.percent + '%', backgroundColor: seg.color }"
-              :title="`${seg.name} · ${(seg.minutes / 60).toFixed(1)}h`"
-              :aria-label="`${seg.name}: ${(seg.minutes / 60).toFixed(1)} hours`"
-            ></div>
-          </div>
-          <!-- text legend so the split isn't conveyed by colour alone -->
-          <div v-if="goalSegments.length > 1" class="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
-            <span v-for="(seg, i) in goalSegments" :key="i" class="inline-flex items-center gap-1 text-[10px] text-stone-500">
-              <span class="w-1.5 h-1.5 rounded-full" :style="{ backgroundColor: seg.color }"></span>
-              {{ seg.name }}
-            </span>
-          </div>
-          <div v-if="goalProgress >= 100" class="flex items-center gap-1 text-xs text-garden-600 mt-1.5 font-semibold animate-fade-up">
-            <Sprout :size="13" /> Goal reached — lovely work!
+            <div class="gp-label mt-1">{{ goalHours ? `of ${goalHours}h this week` : 'This week' }}</div>
+            <div v-if="goalHours" class="w-full bg-stone-200 h-1.5 mt-2 overflow-hidden flex">
+              <div v-for="(seg, i) in goalSegments" :key="i"
+                class="h-1.5 transition-[width] duration-500 ease-out"
+                :style="{ width: seg.percent + '%', backgroundColor: seg.color }"
+                :title="`${seg.name} · ${(seg.minutes / 60).toFixed(1)}h`"
+                :aria-label="`${seg.name}: ${(seg.minutes / 60).toFixed(1)} hours`"
+              ></div>
+            </div>
           </div>
         </div>
-        <div v-else class="mb-4">
-          <button @click="goalEditing = true" class="text-xs text-stone-400 hover:text-stone-600 transition-colors">
-            + Set a weekly goal
-          </button>
+
+        <!-- text legend so the weekly split isn't conveyed by colour alone -->
+        <div v-if="goalHours && goalSegments.length > 1" class="flex flex-wrap justify-end gap-x-3 gap-y-0.5 mt-1.5">
+          <span v-for="(seg, i) in goalSegments" :key="i" class="inline-flex items-center gap-1 text-[11px] text-muted">
+            <span class="w-1.5 h-1.5" :style="{ backgroundColor: seg.color }"></span>
+            {{ seg.name }}
+          </span>
+        </div>
+        <div v-if="goalHours && goalProgress >= 100" class="flex items-center justify-end gap-1 text-xs text-garden-600 mt-1.5 font-semibold">
+          <Sprout :size="13" /> Goal reached — lovely work!
         </div>
 
         <!-- Goal Edit Inline -->
-        <div v-if="goalEditing" class="mb-4 flex items-center gap-2">
+        <div v-if="goalEditing" class="mt-3 flex items-center gap-2">
           <input v-model.number="goalHours" type="number" min="0.5" step="0.5" placeholder="e.g. 5"
             class="gp-input w-24 py-1.5"
+            aria-label="Weekly goal in hours"
           />
-          <span class="text-xs text-stone-500">hours/week</span>
-          <button @click="saveGoalInput" class="text-xs text-garden-600 hover:text-garden-700 font-semibold">Save</button>
-          <button @click="goalEditing = false; goalHours = weeklyGoal" class="text-xs text-stone-400 hover:text-stone-600">Cancel</button>
+          <span class="text-xs text-muted">hours/week</span>
+          <button @click="saveGoalInput" class="text-xs text-garden-700 hover:text-ink font-bold uppercase tracking-[0.06em]">Save</button>
+          <button @click="goalEditing = false; goalHours = weeklyGoal" class="text-xs text-muted hover:text-ink">Cancel</button>
         </div>
 
-        <LogForm
-          :languages="data.languages"
-          :entries="data.entries"
-          :saved-books="booksApi.savedBooks.value"
-          @add-entry="addEntry"
-          @quick-add="quickAddEntry"
-        />
+        <!-- Today's seed: one gentle next-best-action, computed from the data -->
+        <div class="flex items-start gap-2 mt-4 mb-3 py-2.5 border-y border-line text-sm text-ink">
+          <component :is="nextActionUi.icon" :size="15" class="flex-shrink-0 mt-0.5" :class="nextActionUi.classes" />
+          <span>{{ nextAction.message }}</span>
         </div>
-      </div>
+
+        <!-- Words due for review: one tap into a short round. -->
+        <WordsDueCard :languages="data.languages" @review="openReview(null)" @add-word="openCapture(null)" />
+
+        <!-- Books being read: renders nothing unless one is open. -->
+        <ReadingNow
+          :languages="data.languages"
+          @start-book="openStartBook"
+          @review="openReview"
+          @add-word="openBookCapture"
+          @scan-page="openBookScan"
+          @finish="finishBook"
+          @set-aside="setAsideBook"
+        />
+
+        <!-- Today's stamps: what's already been logged today, dated -->
+        <div v-if="todayStamps.length" class="grid grid-cols-2 gap-3 mb-4" aria-label="Logged today">
+          <SessionStamp
+            v-for="(e, i) in todayStamps"
+            :key="e.id"
+            :index="i"
+            :color="getLanguageColor(e.languageId)"
+            :top="`${todayStampDate} · ${e.type}`"
+            :bottom="`${getLanguageName(e.languageId)} · ${fmtMinutes(e.hours * 60 + e.minutes)}`"
+            :minutes="e.hours * 60 + e.minutes"
+          />
+        </div>
+
+        </div>
+      </section>
 
       <!-- Filter (bare pills, no card shell) -->
       <FilterBar
@@ -272,7 +256,7 @@
       />
 
       <!-- Hero: Heatmap -->
-      <div class="gp-card shadow-hero gp-pad sm:p-8 mb-6 animate-fade-up">
+      <section class="border-t border-ink pt-4 mb-10" aria-label="Your garden over time">
         <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
           <TimeframeSelector
             class="flex-1"
@@ -306,28 +290,38 @@
               :filter="activeFilter"
               :view-mode="viewMode"
               :view-date="viewDate"
+              @navigate="navigateView"
             />
           </div>
-          <div class="w-full lg:w-48 flex-shrink-0">
-            <Leaderboard
-              :entries="data.entries"
-              :languages="data.languages"
-              :view-mode="viewMode"
-              :view-date="viewDate"
-            />
+          <div class="w-full lg:w-72 flex-shrink-0 border-t border-ink pt-2 lg:border-t-0 lg:pt-0">
+            <LanguageBloom :entries="periodAllEntries" :languages="data.languages" :period-label="periodLabel" />
           </div>
         </div>
-      </div>
+      </section>
+
+      <!-- Weekly rhythm: when in the week you practise, stacked by language -->
+      <section class="border-t border-ink pt-4 mb-10" aria-label="Weekly rhythm">
+        <WeeklyRhythm
+          :entries="heroPeriodEntries"
+          :languages="data.languages"
+          :order="languagesByRecent.map((l) => l.id)"
+          :start="heroPeriodRange.start"
+          :end="heroPeriodRange.end"
+          :period-label="periodLabel"
+        />
+      </section>
 
       <!-- Analytics — tabbed so the page stays calm instead of a long stack -->
       <div class="mb-6">
-        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-100/80 border border-line mb-4">
+        <div class="flex items-center gap-5 border-b border-line mb-4 overflow-x-auto" role="tablist" aria-label="Analytics">
           <button
             v-for="t in analyticsTabs"
             :key="t.key"
             @click="analyticsTab = t.key"
-            class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all"
-            :class="analyticsTab === t.key ? 'bg-white text-garden-700 shadow-pill' : 'text-stone-500 hover:text-stone-700'"
+            role="tab"
+            :aria-selected="analyticsTab === t.key"
+            class="pb-2 -mb-px border-b-2 text-sm font-semibold whitespace-nowrap transition-colors"
+            :class="analyticsTab === t.key ? 'border-ink text-ink' : 'border-transparent text-stone-500 hover:text-ink'"
           >
             {{ t.label }}
           </button>
@@ -345,12 +339,6 @@
             :entries="filteredEntries"
             :languages="data.languages"
           />
-          <ActivityGoals
-            v-else-if="analyticsTab === 'goals'"
-            :rows="activityGoalRows"
-            @set-goal="setActivityGoal"
-            @clear-goal="clearActivityGoal"
-          />
           <FluencyHorizon
             v-else
             :entries="data.entries"
@@ -361,8 +349,8 @@
         </div>
       </div>
 
-      <!-- Recent Sessions -->
-      <div class="gp-card gp-pad mt-6 animate-fade-up">
+      <!-- Recent Sessions: the passport's stamp pages, newest first -->
+      <section class="mt-10 border-t border-ink pt-4" aria-label="Recent sessions">
         <h3 class="gp-title text-lg mb-4">Recent sessions</h3>
 
         <div v-if="recentStory.length" class="space-y-5">
@@ -370,9 +358,9 @@
             <!-- Week digest: one line marking the start of a new week -->
             <div
               v-if="item.itemType === 'digest'"
-              class="flex items-center gap-2 text-xs text-stone-400 pt-1 first:pt-0"
+              class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted pt-1 first:pt-0 [&>span]:whitespace-nowrap"
             >
-              <span class="font-semibold uppercase tracking-wide">{{ item.label }}</span>
+              <span class="font-semibold text-ink">{{ item.label }}</span>
               <template v-if="item.totalMinutes > 0">
                 <span class="text-stone-300">·</span>
                 <span class="tabular-nums">{{ fmtMinutes(item.totalMinutes) }}</span>
@@ -381,19 +369,18 @@
                 <span v-if="item.topLanguageName" class="text-stone-300">·</span>
                 <span v-if="item.topLanguageName">mostly {{ item.topLanguageName }}</span>
               </template>
-              <span class="flex-1 h-px bg-line"></span>
+              <span class="flex-1 min-w-[1rem] h-px bg-line"></span>
             </div>
 
             <!-- Day block -->
             <div v-else>
-              <div class="flex items-baseline gap-2 pb-2 mb-2 border-b border-line">
-                <span class="text-xs font-semibold uppercase tracking-wide text-stone-500">{{ item.label }}</span>
-                <span v-if="item.totalFormatted" class="text-xs text-stone-300">·</span>
-                <span v-if="item.totalFormatted" class="text-xs font-medium text-stone-400 tabular-nums">{{ item.totalFormatted }}</span>
+              <div class="flex items-baseline gap-2 pb-1.5 mb-1 border-b border-ink">
+                <span class="font-display text-sm font-extrabold uppercase tracking-[0.04em] text-ink">{{ item.label }}</span>
+                <span v-if="item.totalFormatted" class="ml-auto font-mono text-[11px] text-muted tabular-nums uppercase">{{ item.totalFormatted }}</span>
               </div>
 
               <!-- Per-day language mix — same visual grammar as the weekly goal bar -->
-              <div v-if="item.mix.length > 1" class="flex gap-px h-1 rounded-full overflow-hidden mb-2 bg-stone-100">
+              <div v-if="item.mix.length > 1" class="flex gap-px h-1 overflow-hidden mb-1 bg-stone-200">
                 <div
                   v-for="seg in item.mix"
                   :key="seg.name"
@@ -403,52 +390,40 @@
                 ></div>
               </div>
 
-              <div class="space-y-1.5">
-                <div
-                  v-for="row in item.rows"
-                  :key="row.id"
-                  class="group relative flex flex-col rounded-xl bg-stone-50/70 hover:bg-stone-100/70 transition-colors pl-4 pr-3 py-2.5 overflow-hidden"
-                >
-                  <div class="absolute left-0 top-0 bottom-0 w-1 rounded-l-xl"
-                    :style="{ backgroundColor: row.kind === 'reading' ? row.color : getLanguageColor(row.languageId) }"
-                  ></div>
-
-                  <!-- Study session row -->
-                  <template v-if="row.kind === 'session'">
-                    <div class="flex items-center gap-2">
-                      <component :is="activityIcon(row.type)" :size="14" class="text-stone-400 flex-shrink-0" />
-                      <span class="font-semibold text-stone-700 text-sm truncate">{{ getLanguageName(row.languageId) }}</span>
-                      <span class="text-stone-300 text-xs">·</span>
-                      <span class="text-stone-500 text-xs capitalize">{{ row.type }}</span>
-                      <span class="text-sm font-semibold text-stone-600 ml-auto tabular-nums">
-                        {{ fmtMinutes(row.hours * 60 + row.minutes) }}
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-3 pt-2">
+                <template v-for="(row, ri) in item.rows" :key="row.id">
+                  <SessionStamp
+                    v-if="row.kind === 'session'"
+                    class="group"
+                    :index="ri"
+                    :color="getLanguageColor(row.languageId)"
+                    :top="`${getLanguageName(row.languageId)} · ${row.type}`"
+                    :bottom="fmtMinutes(row.hours * 60 + row.minutes)"
+                    :minutes="row.hours * 60 + row.minutes"
+                    :note="row.notes || ''"
+                  >
+                    <template #actions>
+                      <span class="flex items-center -mr-1 -my-1 text-muted">
+                        <button @click="openEdit(row)" class="p-1 hover:text-ink transition-colors" title="Edit session" aria-label="Edit session">
+                          <Pencil :size="12" />
+                        </button>
+                        <button @click="confirmDeleteEntry(row)" class="p-1 hover:text-official transition-colors" title="Delete session" aria-label="Delete session">
+                          <Trash2 :size="12" />
+                        </button>
                       </span>
-                    </div>
-                    <div class="flex items-center gap-3 mt-1">
-                      <p v-if="row.notes" class="text-xs text-stone-400 truncate flex-1">{{ row.notes }}</p>
-                      <div class="flex items-center gap-1 ml-auto flex-shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                        <button @click="openEdit(row)" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors" title="Edit">
-                          <Pencil :size="14" />
-                        </button>
-                        <button @click="confirmDeleteEntry(row)" class="p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete">
-                          <Trash2 :size="14" />
-                        </button>
-                      </div>
-                    </div>
-                  </template>
-
-                  <!-- Reading-progress row -->
-                  <div v-else class="flex items-center gap-2">
-                    <BookOpen :size="14" class="text-stone-400 flex-shrink-0" />
-                    <span class="text-stone-500 text-xs flex-shrink-0">Read</span>
-                    <span class="font-semibold text-stone-700 text-sm tabular-nums flex-shrink-0">{{ row.pagesRead }} pages</span>
-                    <span class="text-stone-300 text-xs">·</span>
-                    <span class="text-stone-600 text-sm truncate">{{ row.bookTitle }}</span>
-                    <span v-if="row.minutes" class="text-sm font-semibold text-stone-500 ml-auto tabular-nums flex-shrink-0">
-                      {{ fmtMinutes(row.minutes) }}
-                    </span>
-                  </div>
-                </div>
+                    </template>
+                  </SessionStamp>
+                  <!-- Reading-progress row: pages, stamped in the book's language ink -->
+                  <SessionStamp
+                    v-else
+                    :index="ri"
+                    :color="row.color"
+                    :top="`Read · ${row.pagesRead} pp`"
+                    :bottom="row.minutes ? fmtMinutes(row.minutes) : ''"
+                    :minutes="row.minutes || 0"
+                    :note="row.bookTitle"
+                  />
+                </template>
               </div>
             </div>
           </template>
@@ -456,7 +431,7 @@
           <button
             v-if="visibleTimelineRows.length < timelineRows.length"
             @click="recentLimit += 10"
-            class="w-full py-2.5 text-sm font-medium text-stone-500 hover:text-garden-600 transition-colors"
+            class="gp-btn-ghost w-full py-2.5 text-sm"
           >
             Show more
           </button>
@@ -466,15 +441,21 @@
           <SproutIcon class="w-12 h-12 mx-auto mb-3 opacity-50 animate-sway" />
           <p class="text-sm">No sessions yet — plant your first seed above.</p>
         </div>
-      </div>
+      </section>
       </template>
 
-      <LibraryView v-else-if="navView === 'library'" :languages="data.languages" />
+      <WordGardenView
+        v-else-if="navView === 'words'"
+        :languages="data.languages"
+        :entries="data.entries"
+        :advanced-ids="vocabAdvancedIds"
+        @review="openReview"
+        @add-word="openCapture"
+      />
 
-      <WordGardenView v-else-if="navView === 'words'" :languages="data.languages" :entries="data.entries" />
-
-      <SocialView v-else :languages="data.languages" />
+      <SocialView v-else />
     </div>
+    </template>
 
     <!-- Language Manager Modal -->
     <LanguageManager
@@ -498,8 +479,52 @@
       @save-bio="saveBio"
       @save-garden-name="saveGardenName"
       @save-variant="saveVariant"
-      @save-companion="saveCompanion"
       @go-to-friends="showProfile = false; navView = 'friends'"
+    />
+
+    <!-- Word review and capture live here so My Garden and the Words tab
+         share them. -->
+    <ReviewSession
+      v-if="showReview"
+      :languages="data.languages"
+      :scope-ids="reviewScopeIds"
+      @close="onReviewClose"
+    />
+    <WordCaptureModal
+      v-if="captureOpen"
+      :languages="data.languages"
+      :entries="data.entries"
+      :preset-language-id="capturePresetLanguageId"
+      :source-book-id="captureBook?.id ?? null"
+      :source-title="captureBook?.title ?? null"
+      @close="captureOpen = false; captureBook = null"
+    />
+
+    <!-- Books: started from the log sheet or the Reading card. -->
+    <StartBookModal
+      :visible="startBookOpen"
+      :languages="languagesByRecent"
+      :language-code="startBookCode"
+      @close="startBookOpen = false"
+      @started="startBookOpen = false"
+    />
+    <ScanPageModal
+      :visible="Boolean(scanBook)"
+      :languages="data.languages"
+      :entries="data.entries"
+      :preset-language-id="scanBook?.languageId ?? null"
+      :source-book-id="scanBook?.book.id ?? null"
+      :book-title="scanBook?.book.title ?? null"
+      :book-language-code="scanBook ? bookLanguageCode(scanBook.book) : null"
+      @close="scanBook = null"
+    />
+    <ConfirmDialog
+      :visible="!!asideTarget"
+      title="Set this book aside?"
+      :message="asideTarget ? `“${asideTarget.title}” leaves your Reading card. Its pages and the words you found in it are kept.` : ''"
+      confirm-label="Set aside"
+      @confirm="confirmSetAside"
+      @cancel="asideTarget = null"
     />
 
     <EditSession
@@ -520,12 +545,32 @@
       @cancel="cancelDelete"
     />
 
+    <!-- Logging lives in one place: the floating Log button opens the sheet,
+         from any section. -->
+    <template v-if="user && loaded && data.languages.length">
+      <Transition name="fab">
+        <button v-if="!logSheetOpen && !arrangeLanguage" class="log-fab" @click="logSheetOpen = true" aria-label="Log a session" aria-haspopup="dialog">
+          <Sprout :size="20" />
+          <span>Log</span>
+        </button>
+      </Transition>
+      <LogSheet
+        :open="logSheetOpen"
+        :languages="languagesByRecent"
+        :entries="data.entries"
+        :saved-books="booksApi.savedBooks.value"
+        @close="logSheetOpen = false"
+        @add-entry="addEntry"
+        @quick-add="quickAddEntry"
+        @start-book="openStartBook"
+      />
+    </template>
     <Toast />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, watchEffect, provide, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, watchEffect, provide, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   Settings, Pencil, Trash2, Sprout, Users, Flame, ChevronDown, LogOut, BookOpen, User, Target, Droplets,
   Layers, BookMarked, Headphones, MessageCircle, PenLine, Volume2, Leaf,
@@ -537,16 +582,18 @@ import { useBooks } from './composables/useBooks.js'
 import { useLanguageLookup } from './composables/useLanguageLookup.js'
 import { useTimeframe } from './composables/useTimeframe.js'
 import { useWeeklyGoal } from './composables/useWeeklyGoal.js'
-import { useActivityGoals } from './composables/useActivityGoals.js'
 import { localDateStr, currentStreak, getMonthRange, getQuarterRange, getYearRange } from './lib/date.js'
 import { levelForHours } from './lib/proficiency.js'
 import { computeNextAction } from './lib/nextAction.js'
 import { detectMilestone } from './lib/milestones.js'
 import { mergeTimelineRows, groupRowsByDay, dayLanguageMix, weekStartFor, weekSummary } from './lib/recentActivity.js'
 import { codeForName } from './lib/bookLanguages.js'
+import { languagesByActivity } from './lib/languageOrder.js'
 import AuthScreen from './components/AuthScreen.vue'
 import LanguageSetup from './components/LanguageSetup.vue'
-import LogForm from './components/LogForm.vue'
+import LogSheet from './components/LogSheet.vue'
+import LanguageBloom from './components/almanac/LanguageBloom.vue'
+import WeeklyRhythm from './components/almanac/WeeklyRhythm.vue'
 import LanguageManager from './components/LanguageManager.vue'
 import FilterBar from './components/FilterBar.vue'
 import TimeframeSelector from './components/TimeframeSelector.vue'
@@ -554,23 +601,30 @@ import Heatmap from './components/Heatmap.vue'
 import InsightCard from './components/InsightCard.vue'
 import FluencyHorizon from './components/FluencyHorizon.vue'
 import ActivityBreakdown from './components/ActivityBreakdown.vue'
-import ActivityGoals from './components/ActivityGoals.vue'
-import Leaderboard from './components/Leaderboard.vue'
 import EditSession from './components/EditSession.vue'
 import SproutIcon from './components/SproutIcon.vue'
 import BloomAvatar from './components/BloomAvatar.vue'
-import GardenScene from './components/GardenScene.vue'
+import PlotCarousel from './components/garden/PlotCarousel.vue'
+import PlotEditor from './components/garden/PlotEditor.vue'
+import SessionStamp from './components/SessionStamp.vue'
+import { useGardenPlots } from './composables/useGardenPlots.js'
 import GardenerProfile from './components/GardenerProfile.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import Toast from './components/Toast.vue'
 import SocialView from './components/social/SocialView.vue'
-import LibraryView from './components/library/LibraryView.vue'
 import WordGardenView from './components/wordgarden/WordGardenView.vue'
+import WordsDueCard from './components/wordgarden/WordsDueCard.vue'
+import ReviewSession from './components/wordgarden/ReviewSession.vue'
+import WordCaptureModal from './components/wordgarden/WordCaptureModal.vue'
+import ScanPageModal from './components/wordgarden/ScanPageModal.vue'
+import ReadingNow from './components/reading/ReadingNow.vue'
+import StartBookModal from './components/reading/StartBookModal.vue'
+import { bookLanguageCode, finishedCountByLanguage, languageForBook } from './lib/bookStats.js'
 import { useSocial } from './composables/useSocial.js'
 import { useVocab } from './composables/useVocab.js'
 import { growthStage, stageRank, BLOOMS } from './lib/avatar.js'
 import { bloomFaviconDataUri } from './lib/favicon.js'
-import { plantedOnLabel, gardenAnniversary, pressedFlowers } from './lib/profileStats.js'
+import { plantedOnLabel, gardenAnniversary } from './lib/profileStats.js'
 
 const { user, loading: authLoading, signIn, signUp, signOut, resetPassword } = useAuth()
 provide('auth', { signIn, signUp, resetPassword })
@@ -579,23 +633,49 @@ const toast = useToast()
 const social = useSocial()
 provide('social', social)
 
-// Reading rows for the Recent Sessions story (see recentStory below). useBooks
-// is a shared module-singleton, so this is the same instance LibraryView and
-// GardenerProfile use — calling it here starts its (cached, 30s TTL) load
-// once per session rather than duplicating it.
+// Books live in the log flow now (no Library tab): the Reading card on My
+// Garden, "Start a book" in the log sheet, and reading rows in Recent
+// Sessions all read this one module-singleton (shared with GardenerProfile);
+// its load is cached (30s TTL) and runs once per session.
 const booksApi = useBooks()
+// languageId → books finished in it; each plot grows a reading stack.
+const booksFinishedByLanguage = computed(() =>
+  finishedCountByLanguage(booksApi.savedBooks.value, data.value.languages)
+)
 // Word Garden state — a module singleton like useBooks. Called here so the
-// nav dot and the "Today's seed" vocab rung work without visiting the tab;
-// one cached read per session for every user, same trade as booksApi above.
+// nav dot and the My Garden "words to review" card work without visiting the
+// tab; one cached read per session for every user, same trade as booksApi.
 const vocab = useVocab()
-// Top-level view: 'garden' | 'library' | 'words' | 'friends'. Persisted;
+// languageId → words reviewed today; a bee visits that language's plot.
+const wordsReviewedToday = computed(() => {
+  const today = localDateStr(new Date())
+  const out = {}
+  for (const w of vocab.words.value) {
+    if (w.lastReviewedAt === today) out[w.languageId] = (out[w.languageId] || 0) + 1
+  }
+  return out
+})
+
+// Garden plots: seeds + owned decorations (see useGardenPlots).
+// `plotCarousel` lets a log jump the hero to that language's plot;
+// `arrangeLanguageId` opens the PlotEditor for one plot.
+const gardenPlots = useGardenPlots()
+const plotCarousel = ref(null)
+const arrangeLanguageId = ref(null)
+// Top-level view: 'garden' | 'words' | 'friends'. Persisted;
 // migrates the previous boolean 'garten:socialMode' key on first load so
 // existing users who were on the Friends tab stay there. (Named navView to
 // avoid colliding with useTimeframe's heatmap `viewMode`.) Unknown stored
 // values fall back to 'garden' — without the whitelist a stale/renamed value
-// would silently land on the bare v-else view (Friends) instead.
+// (e.g. the removed 'library') would silently land on the bare v-else view
+// (Friends) instead.
 const NAV_VIEW_KEY = 'garten:viewMode'
-const NAV_VIEWS = ['garden', 'library', 'words', 'friends']
+const NAV_VIEWS = ['garden', 'words', 'friends']
+const NAV_TABS = [
+  { key: 'garden', label: 'My Garden' },
+  { key: 'words', label: 'Words' },
+  { key: 'friends', label: 'Friends' },
+]
 const storedNavView =
   localStorage.getItem(NAV_VIEW_KEY) ||
   (localStorage.getItem('garten:socialMode') === 'true' ? 'friends' : 'garden')
@@ -613,16 +693,6 @@ const totalLoggedHours = computed(() =>
   data.value.entries.reduce((sum, e) => sum + e.hours * 60 + e.minutes, 0) / 60
 )
 
-// The header card's botanical wash quietly grows with the garden: a touch
-// taller and richer at each stage, mirroring the avatar's own growth.
-const gardenStage = computed(() => growthStage(totalLoggedHours.value))
-const HEADER_WASH_CLASSES = {
-  seedling: 'from-garden-50/60 h-20',
-  sprout: 'from-garden-50/80 h-28',
-  bloom: 'from-garden-100/60 h-32',
-  flourish: 'from-garden-100/75 h-36',
-}
-const headerWashClasses = computed(() => HEADER_WASH_CLASSES[gardenStage.value] || HEADER_WASH_CLASSES.seedling)
 
 function openLangManager() {
   userMenuOpen.value = false
@@ -646,9 +716,6 @@ function saveVariant(variant) {
 }
 function saveGardenName(name) {
   if (social.profile.value) social.updateProfile({ garden_name: name || null })
-}
-function saveCompanion(companion) {
-  if (social.profile.value) social.updateProfile({ avatar_companion: companion })
 }
 
 // The user's chosen garden name, surfaced in the header subtitle and the
@@ -692,16 +759,18 @@ function onUserMenuDocClick(e) {
 onMounted(() => document.addEventListener('click', onUserMenuDocClick))
 onBeforeUnmount(() => document.removeEventListener('click', onUserMenuDocClick))
 
-// Analytics tabs keep Insights / Activity / Goals / Horizon to one panel at a time.
+// The log sheet, opened from the floating Log button.
+const logSheetOpen = ref(false)
+
+// Analytics tabs keep Insights / Activity / Horizon to one panel at a time.
 const analyticsTab = ref('insights')
 const analyticsTabs = [
   { key: 'insights', label: 'Insights' },
   { key: 'activity', label: 'Activity' },
-  { key: 'goals', label: 'Goals' },
   { key: 'horizon', label: 'Horizon' },
 ]
 
-const { data, loaded, loadError, weeklyGoal, nativeLanguage, activityGoals, addEntry: storageAddEntry, addLanguage: storageAddLanguage, deleteLanguage: storageDeleteLanguage, deleteEntry: storageDeleteEntry, updateEntry: storageUpdateEntry, updateLanguage: storageUpdateLanguage, saveGoal, saveActivityGoals, saveNativeLanguage, markFirstBloom: storageMarkFirstBloom, retryLoad } = useStorage()
+const { data, loaded, loadError, weeklyGoal, nativeLanguage, addEntry: storageAddEntry, addLanguage: storageAddLanguage, deleteLanguage: storageDeleteLanguage, deleteEntry: storageDeleteEntry, updateEntry: storageUpdateEntry, updateLanguage: storageUpdateLanguage, saveGoal, saveNativeLanguage, markFirstBloom: storageMarkFirstBloom, retryLoad } = useStorage()
 
 const { nameFor, colorFor } = useLanguageLookup(() => data.value.languages)
 
@@ -710,11 +779,6 @@ const { nameFor, colorFor } = useLanguageLookup(() => data.value.languages)
 const GARDEN_SCENE_OPEN_KEY = 'garten:gardenSceneOpen'
 const gardenSceneOpen = ref(localStorage.getItem(GARDEN_SCENE_OPEN_KEY) !== 'false')
 watch(gardenSceneOpen, (v) => localStorage.setItem(GARDEN_SCENE_OPEN_KEY, v ? 'true' : 'false'))
-
-// Pressed blooms for the hero scene — same computation GardenerProfile and
-// recent activity use, kept here so the scene is fed from the App.vue cache
-// (rather than re-deriving per-frame).
-const pressedBlooms = computed(() => pressedFlowers(data.value.entries, data.value.languages))
 
 const setupActive = ref(false)
 
@@ -755,6 +819,24 @@ const heroPeriodRange = computed(() => {
   }
   return { start: localDateStr(range.start), end: localDateStr(range.end) }
 })
+
+// "December 2026" / "Q4 2026" / "2026", for chart captions.
+const periodLabel = computed(() => {
+  const d = viewDate.value
+  if (viewMode.value === 'year') return String(d.getFullYear())
+  if (viewMode.value === 'quarter') return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`
+  return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+})
+
+// Every language in the period (ignores the FilterBar), for Top languages.
+const periodAllEntries = computed(() => {
+  const { start, end } = heroPeriodRange.value
+  return data.value.entries.filter((e) => e.date >= start && e.date <= end)
+})
+
+// Languages busiest-first (last 30 days, then lifetime): plot tabs, the log
+// sheet's chips and the rhythm chart's stacking order all use this.
+const languagesByRecent = computed(() => languagesByActivity(data.value.languages, data.value.entries))
 
 const heroPeriodEntries = computed(() => {
   const { start, end } = heroPeriodRange.value
@@ -852,6 +934,28 @@ function activityIcon(type) {
 }
 
 const todayStreak = computed(() => currentStreak(data.value.entries.map(e => e.date)))
+const arrangeLanguage = computed(() => data.value.languages.find((l) => l.id === arrangeLanguageId.value) || null)
+
+// "+12 seeds" / "+12 seeds · a gift is in your tray", or '' when nothing was earned.
+function seedsNote(earned) {
+  if (!earned) return ''
+  const parts = []
+  if (earned.delta > 0) parts.push(`+${earned.delta} seeds`)
+  if (earned.newItems > 0) parts.push(earned.newItems === 1 ? 'a gift is in your tray' : `${earned.newItems} gifts are in your tray`)
+  return parts.join(' · ')
+}
+
+// Today's sessions as dated stamps above the log CTA (newest first, max 4).
+const todayStamps = computed(() => {
+  const today = localDateStr(new Date())
+  return data.value.entries
+    .filter((e) => e.date === today)
+    .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+    .slice(0, 4)
+})
+const todayStampDate = computed(() =>
+  new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase()
+)
 
 const todayMinutes = computed(() => {
   const today = localDateStr(new Date())
@@ -878,17 +982,8 @@ const selfProfileInput = computed(() => ({
   languages: data.value.languages,
   nativeLanguage: nativeLanguage.value,
   streak: todayStreak.value,
-  weekMinutes: weekMinutes.value,
-  goalHours: goalHours.value,
   totalHours: totalLoggedHours.value,
 }))
-
-const { rows: activityGoalRows, setGoal: setActivityGoal, clearGoal: clearActivityGoal } = useActivityGoals(
-  computed(() => data.value.entries),
-  computed(() => data.value.languages),
-  activityGoals,
-  saveActivityGoals
-)
 
 // "Today's seed" — the single next-best-action shown in the header card.
 const nextAction = computed(() =>
@@ -898,17 +993,15 @@ const nextAction = computed(() =>
     todayMinutes: todayMinutes.value,
     weekMinutes: weekMinutes.value,
     goalHours: goalHours.value,
-    activityRows: activityGoalRows.value,
     plantedAt: user.value?.created_at ?? null,
-    dueVocabCount: vocab.dueCount.value,
   })
 )
 const NEXT_ACTION_TONES = {
-  urgent: { icon: Flame, classes: 'bg-amber-50 border-amber-100 text-amber-700' },
-  opportunity: { icon: Target, classes: 'bg-garden-50 border-garden-100 text-garden-700' },
-  nudge: { icon: Target, classes: 'bg-amber-50 border-amber-100 text-amber-700' },
-  gentle: { icon: Sprout, classes: 'bg-stone-50 border-line text-stone-600' },
-  calm: { icon: Sprout, classes: 'bg-garden-50/60 border-garden-100 text-garden-700' },
+  urgent: { icon: Flame, classes: 'text-official' },
+  opportunity: { icon: Target, classes: 'text-garden-600' },
+  nudge: { icon: Target, classes: 'text-official' },
+  gentle: { icon: Sprout, classes: 'text-muted' },
+  calm: { icon: Sprout, classes: 'text-garden-600' },
 }
 const NEXT_ACTION_ICONS = { flame: Flame, target: Target, sprout: Sprout, droplets: Droplets, leaf: Leaf }
 const nextActionUi = computed(() => {
@@ -959,8 +1052,10 @@ function milestoneSnapshot() {
 // Returns { id, milestone } so the one-tap quick path can offer a 5s Undo
 // against the just-inserted row (id comes straight from useStorage, not by
 // fishing the array — race-safe even if two adds are in flight).
-const addEntry = async (entry) => {
-  // bookId/pagesRead are LogForm's optional "link this reading session to a
+// `quiet`: the caller shows its own toast and folds the seeds note into it
+// (the quick "Plant again" path does, alongside its Undo).
+const addEntry = async (entry, { quiet = false } = {}) => {
+  // bookId/pagesRead are LogSheet's optional "link this reading session to a
   // book" fields — not part of the entries table, so they're stripped before
   // the study entry is saved and handled separately below.
   const { bookId, pagesRead, ...entryFields } = entry
@@ -971,17 +1066,67 @@ const addEntry = async (entry) => {
   if (milestone?.kind === 'first_bloom' && milestone.langId) {
     await storageMarkFirstBloom(milestone.langId)
   }
-  if (milestone) toast.show(milestone.message, 'celebrate', 6000)
 
-  // Optional book-progress link: logs the same page-advance path as the
-  // Library's own quick-log, so the linked book's pace/last-read stay in
-  // sync with a session logged from the main stepper.
+  // The insert (and any first-bloom stamp) has already run the seed triggers
+  // server-side, so the balance delta is ready to read. Jump the hero to the
+  // plot that was just watered.
+  let note = ''
+  if (inserted) {
+    plotCarousel.value?.water(entryFields.languageId)
+    note = seedsNote(await gardenPlots.afterEarning())
+  }
+  if (milestone) toast.show(note ? `${milestone.message} ${note}.` : milestone.message, 'celebrate', 6000)
+  else if (note && !quiet) toast.show(note, 'celebrate', 3500)
+
+  // Optional book link: advance the book's page. Reaching the last page
+  // finishes it (status → read), which adds it to the plot's reading stack.
   if (bookId && pagesRead > 0) {
     const result = await booksApi.quickLog(bookId, pagesRead)
     if (result?.error) toast.error(result.error)
+    else if (result?.book?.record?.status === 'read') await celebrateFinished(result.book)
   }
 
-  return { id: inserted?.id || null, milestone }
+  return { id: inserted?.id || null, milestone, note: milestone ? '' : note }
+}
+
+// ── Books (no Library tab: they live in the log flow + Reading card) ──
+const startBookOpen = ref(false)
+const startBookCode = ref(null)
+function openStartBook(code) {
+  startBookCode.value = typeof code === 'string' ? code : null
+  startBookOpen.value = true
+}
+
+// A finished book joins its language's reading stack; the server's
+// finished-book trigger has already awarded its seeds.
+async function celebrateFinished(book) {
+  const lang = languageForBook(book, data.value.languages)
+  const note = seedsNote(await gardenPlots.afterEarning())
+  const where = lang ? ` It joins the stack in your ${lang.name} plot.` : ''
+  toast.show(`Finished “${book.title}”.${where}${note ? ` ${note}.` : ''}`, 'celebrate', 6000)
+  if (lang) plotCarousel.value?.selectById(lang.id)
+}
+
+async function finishBook(book) {
+  const result = await booksApi.finishBook(book.id)
+  if (result?.book) await celebrateFinished(result.book)
+}
+
+// "Set aside": off the Reading card, nothing deleted (status back to
+// want_to_read, which nothing shows any more; starting it again resumes).
+const asideTarget = ref(null)
+function setAsideBook(book) {
+  asideTarget.value = book
+}
+async function confirmSetAside() {
+  const book = asideTarget.value
+  asideTarget.value = null
+  if (book) await booksApi.updateRecord(book.id, { status: 'want_to_read' })
+}
+
+const scanBook = ref(null) // { book, languageId }
+function openBookScan(book, language) {
+  scanBook.value = { book, languageId: language?.id ?? null }
 }
 
 // Quick path used by the "Plant again" chips on the collapsed log surface.
@@ -992,20 +1137,100 @@ const addEntry = async (entry) => {
 // (a first-bloom undo followed by a re-add won't re-celebrate — by design,
 // since the user already saw the moment and the stamp is a one-shot).
 const quickAddEntry = async (combo) => {
-  const { id } = await addEntry(combo)
+  const { id, note } = await addEntry(combo, { quiet: true })
   if (!id) return
+  const summary = `${nameFor(combo.languageId)} · ${combo.type} · ${fmtMinutes(combo.hours * 60 + combo.minutes)}`
   toast.successWithAction(
-    `${nameFor(combo.languageId)} · ${combo.type} · ${fmtMinutes(combo.hours * 60 + combo.minutes)}`,
+    note ? `${summary} · ${note}` : summary,
     {
       label: 'Undo',
       onClick: async () => {
         await storageDeleteEntry(id)
+        gardenPlots.afterEarning() // the undo recomputes that day's seeds server-side
         toast.show('Undone', 'success', 2000)
       },
     },
     5000
   )
 }
+// ── Word review + capture ────────────────────────────────────────────
+// Hosted here (not in the Words tab) so the My Garden card can open them.
+const showReview = ref(false)
+const reviewScopeIds = ref([]) // empty = everything due
+const vocabAdvancedIds = ref(new Set())
+let advanceFlashTimer = null
+onBeforeUnmount(() => clearTimeout(advanceFlashTimer))
+
+function openReview(ids) {
+  reviewScopeIds.value = Array.isArray(ids) ? ids : []
+  showReview.value = true
+}
+
+async function onReviewClose(payload) {
+  showReview.value = false
+  reviewScopeIds.value = []
+  // Words that grew a stage flash once in the Words list.
+  const ids = payload?.advancedIds
+  if (Array.isArray(ids) && ids.length) {
+    vocabAdvancedIds.value = new Set(ids)
+    clearTimeout(advanceFlashTimer)
+    advanceFlashTimer = setTimeout(() => { vocabAdvancedIds.value = new Set() }, 2000)
+  }
+  await logReviewTime(payload?.studied)
+}
+
+// Reviewing is study: log the round's active time as a `vocabulary` session
+// per language (see src/lib/reviewTime.js), through the normal add path so
+// it waters the plot, keeps the streak, counts toward the weekly goal and
+// earns seeds. One toast with Undo covers every language in the round.
+async function logReviewTime(studied) {
+  if (!Array.isArray(studied) || !studied.length) return
+  const today = localDateStr(new Date())
+  const added = []
+  const notes = []
+  for (const r of studied) {
+    if (!(r?.minutes > 0)) continue
+    const { id, note } = await addEntry(
+      { languageId: r.languageId, type: 'vocabulary', hours: Math.floor(r.minutes / 60), minutes: r.minutes % 60, date: today, notes: 'Word review' },
+      { quiet: true }
+    )
+    if (id) added.push({ id, languageId: r.languageId, minutes: r.minutes })
+    if (note) notes.push(note)
+  }
+  if (!added.length) return
+  const total = added.reduce((sum, a) => sum + a.minutes, 0)
+  const where = added.map((a) => nameFor(a.languageId)).join(', ')
+  const summary = `${where} · vocabulary · ${fmtMinutes(total)}`
+  toast.successWithAction(
+    [summary, ...notes].join(' · '),
+    {
+      label: 'Undo',
+      onClick: async () => {
+        for (const a of added) await storageDeleteEntry(a.id)
+        gardenPlots.afterEarning() // the undo recomputes that day's seeds server-side
+        toast.show('Undone', 'success', 2000)
+      },
+    },
+    6000
+  )
+}
+
+const captureOpen = ref(false)
+const capturePresetLanguageId = ref(null)
+// Set when capturing "a word from {title}": the word keeps the book as its
+// source, which is what words-per-page counts.
+const captureBook = ref(null)
+function openCapture(languageId) {
+  capturePresetLanguageId.value = typeof languageId === 'string' ? languageId : null
+  captureBook.value = null
+  captureOpen.value = true
+}
+function openBookCapture(book, language) {
+  capturePresetLanguageId.value = language?.id ?? null
+  captureBook.value = book
+  captureOpen.value = true
+}
+
 const addLanguage = (language) => { storageAddLanguage(language) }
 const deleteLanguage = (langId) => { storageDeleteLanguage(langId) }
 const updateLanguage = (data) => { const { id, ...updates } = data; storageUpdateLanguage(id, updates) }

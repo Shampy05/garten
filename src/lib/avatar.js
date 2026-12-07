@@ -37,10 +37,10 @@ export const BLOOMS = [
   { name: 'cream', petal: '#ede4ce', center: '#c4a55a' },
 ]
 
-// A chosen critter perched on the avatar, mirroring how BLOOMS/avatar_variant
-// work: an opt-in index into this list, stored in profiles.avatar_companion
-// (CHECK 0..3), null = no companion. Order maps straight onto the picker
-// swatch order in GardenerProfile.
+// Legacy: avatar companions were removed (Dec 2026); the critters now visit the
+// pixel plots instead (gardenVisitors in plotScene.js). This list survives only
+// for the unused GardenScene/gardenScene.js, and goes when that is deleted.
+// profiles.avatar_companion stays in the database, unread.
 export const COMPANIONS = [
   { name: 'ladybird' },
   { name: 'bee' },

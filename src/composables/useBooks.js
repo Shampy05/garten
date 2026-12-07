@@ -3,11 +3,10 @@ import { supabase } from '../lib/supabase.js'
 import { getCached, setCache } from '../lib/cache.js'
 import { useToast } from './useToast.js'
 import { useAuth } from './useAuth.js'
-import { nameForCode } from '../lib/bookLanguages.js'
 
 // Saved books + their 1:1 reading records. Shared module-level state so every
 // consumer of useBooks() reads the same source of truth. This matters because
-// both LibraryView and LogPagesModal call useBooks(); without shared state, a
+// App, the Reading card, StartBookModal and GardenerProfile all call useBooks(); without shared state, a
 // page log would update one instance's in-memory list while the displayed cards
 // read a stale instance.
 //
@@ -99,6 +98,7 @@ function joinToCamel(bookRow, recordRow) {
           totalPages: recordRow.total_pages ?? null,
           sortIndex: recordRow.sort_index ?? null,
           addedToQueueAt: recordRow.added_to_queue_at ?? null,
+          updatedAt: recordRow.updated_at ?? null,
         }
       : null,
   }
@@ -252,6 +252,7 @@ export function useBooks() {
       // in-memory insertion order. Preserved across re-saves so editing a book
       // doesn't reshuffle the queue.
       addedToQueueAt: existing?.record?.addedToQueueAt ?? new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     }
 
     const { error: bookErr } = await supabase.from('books').upsert({
@@ -282,7 +283,8 @@ export function useBooks() {
       savedBooks.value = [joined, ...savedBooks.value]
     }
     persist()
-    toast.success(existing ? 'Book updated.' : 'Book saved to your library.')
+    toast.success(existing ? 'Book updated.' : `Started “${book.title}”.`)
+    return joined
   }
 
   // FR10 — update status / difficulty / notes / dates on an existing record.
@@ -318,6 +320,24 @@ export function useBooks() {
     if (Number.isFinite(newPage) && newPage > oldPage) {
       await recordProgressRow(bookId, newPage - oldPage, { fromPage: oldPage + 1, toPage: newPage })
     }
+  }
+
+  // Mark a book finished without logging pages (read the rest away from the
+  // app). Jumps to the last page when the count is known; the server's
+  // finished-book trigger awards the seeds.
+  const finishBook = async (bookId) => {
+    const book = savedBooks.value.find((b) => b.id === bookId)
+    if (!book) return { error: 'Book not found' }
+    const today = new Date().toISOString().slice(0, 10)
+    const total = Number(book.record?.totalPages) || null
+    await updateRecord(bookId, {
+      status: 'read',
+      finishedAt: book.record?.finishedAt || today,
+      startedAt: book.record?.startedAt || today,
+      ...(total ? { currentPage: total } : {}),
+    })
+    const updated = savedBooks.value.find((b) => b.id === bookId)
+    return updated?.record?.status === 'read' ? { book: updated } : { error: 'Could not finish the book.' }
   }
 
   // FR11 — remove a book; the FK cascade drops its reading record.
@@ -427,7 +447,7 @@ export function useBooks() {
     })
   }
 
-  const logProgress = async (bookId, { pagesRead, fromPage, toPage, minutes, notes, languageColor }) => {
+  const logProgress = async (bookId, { pagesRead, fromPage, toPage, minutes, notes }) => {
     if (!userId.value) return { error: 'Not signed in' }
 
     const book = savedBooks.value.find((b) => b.id === bookId)
@@ -460,6 +480,7 @@ export function useBooks() {
     const isFinished = newPage >= totalPages
     const recordUpdates = {
       currentPage: newPage,
+      updatedAt: new Date().toISOString(),
       status: isFinished ? 'read' : book.record?.status === 'want_to_read' ? 'reading' : book.record?.status,
       startedAt: book.record?.startedAt || (isFinished || newPage > 0 ? today : null),
       finishedAt: isFinished ? (book.record?.finishedAt || today) : book.record?.finishedAt,
@@ -478,37 +499,9 @@ export function useBooks() {
       return { error: recErr.message }
     }
 
-    try {
-      await supabase.rpc('check_reading_milestone', {
-        p_user_id: userId.value,
-        p_book_id: bookId,
-        p_old_page: oldPage,
-        p_new_page: newPage,
-        p_total_pages: totalPages,
-        p_book_title: book.title,
-        p_language_name: book.record?.targetLanguage ? nameForCode(book.record.targetLanguage) : book.title,
-        p_language_color: languageColor || null,
-      })
-    } catch (e) {
-      // Milestone celebrations are best-effort; don't block the log flow.
-    }
-
-    // Friend-feed ping — every page log gets a "X is on page N of Title today"
-    // card in the Garden Circle. Also best-effort: a failed ping must not
-    // block the local progress save the user just asked for.
-    try {
-      await supabase.rpc('emit_reading_progress', {
-        p_book_id: bookId,
-        p_book_title: book.title,
-        p_language_name: book.record?.targetLanguage ? nameForCode(book.record.targetLanguage) : book.title,
-        p_language_color: languageColor || null,
-        p_current_page: newPage,
-        p_total_pages: totalPages,
-        p_pages_read: actualPagesRead,
-      })
-    } catch (e) {
-      // Silent — see above.
-    }
+    // (Reading-milestone / reading-progress feed events used to be emitted
+    // here; the celebration feed was removed in Dec 2026, so nothing reads
+    // them and the calls are gone.)
 
     const mergedRecord = { ...book.record, ...recordUpdates }
     savedBooks.value = savedBooks.value.map((b) =>
@@ -549,6 +542,7 @@ export function useBooks() {
     saveBook,
     updateRecord,
     removeBook,
+    finishBook,
     retryLoad,
     loadProgress,
     logProgress,

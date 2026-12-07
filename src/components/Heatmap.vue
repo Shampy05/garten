@@ -6,9 +6,8 @@
           <div v-if="!useMosaic" class="flex items-center gap-1">
           <span class="text-stone-400 text-xs">Less</span>
           <div class="flex gap-1">
-            <div v-for="(level, index) in colorLevels" :key="index"
-              class="rounded-sm"
-              :style="{ backgroundColor: level, width: '12px', height: '12px' }"
+            <div v-for="(level, index) in legendTiles" :key="index"
+              :style="{ ...level, width: '12px', height: '12px' }"
             ></div>
           </div>
           <span class="text-stone-400 text-xs">More</span>
@@ -16,7 +15,7 @@
         <div v-else class="flex items-center gap-1.5 flex-wrap">
           <span class="text-xs text-stone-400">Active:</span>
           <span v-for="(lang, i) in activeLanguages" :key="lang.id" class="flex items-center gap-1">
-            <span class="w-2.5 h-2.5 rounded-sm inline-block flex-shrink-0" :style="{ backgroundColor: lang.color }"></span>
+            <span class="w-2.5 h-2.5 inline-block flex-shrink-0" :style="{ backgroundColor: lang.color }"></span>
             <span class="text-xs text-stone-500">{{ nameFor(lang.id) }}</span>
             <span v-if="i < activeLanguages.length - 1" class="text-stone-300">·</span>
           </span>
@@ -25,8 +24,21 @@
     </div>
 
     <!-- Month View -->
-    <div v-if="viewMode === 'month'" class="flex justify-center">
-      <div class="w-full max-w-[770px]">
+    <!-- A swipeable strip: last month | this month | next month, centred on
+         the viewed month. Swiping onto a neighbour moves the timeframe there
+         and the strip re-centres, so it scrolls on forever both ways. -->
+    <div
+      v-if="viewMode === 'month'"
+      ref="monthStripEl"
+      class="relative flex gap-4 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      @scroll="onMonthScroll"
+    >
+      <div v-for="pane in monthPanes" :key="pane.key"
+        class="snap-center shrink-0 w-[86%] max-w-[770px] py-1"
+        :class="pane.offset === 0 ? '' : 'opacity-60'"
+        :aria-hidden="pane.offset !== 0"
+      >
+        <div class="text-xs font-semibold text-muted mb-1.5 font-mono uppercase tracking-wide">{{ pane.label }}</div>
         <div class="flex gap-1 mb-1">
           <div v-for="day in dayLabels" :key="day"
             class="flex-1 text-xs text-stone-400 text-center py-1 font-medium"
@@ -34,21 +46,23 @@
             {{ day }}
           </div>
         </div>
-        <div v-for="(week, wi) in weeks" :key="wi" class="flex gap-1 mb-1">
+        <div v-for="(week, wi) in pane.weeks" :key="wi" class="flex gap-1 mb-1">
           <div v-for="(day, di) in week" :key="di"
-            class="flex-1 aspect-square rounded-md cursor-pointer relative overflow-hidden"
+            class="flex-1 aspect-square cursor-pointer relative overflow-hidden"
             :class="{
               'opacity-0 pointer-events-none': !day.inRange,
-              'border-2 border-blue-500': day.date === todayStr,
-              'ring-2 ring-yellow-400/70 shadow-[0_0_8px_rgba(250,204,21,0.25)]': day.inRange && streakDaysSet.has(day.date)
+              'hm-today': day.date === todayStr
             }"
-            :style="day.inRange ? { background: dayBgColor(day) } : { background: 'transparent' }"
+            :style="day.inRange ? dayTileStyle(day, 16) : { background: 'transparent' }"
             @mouseenter="day.inRange && hoverShow(day, $event)"
             @mouseleave="hoverHide()"
             @click="day.inRange && toggleTooltip(day, $event)"
           >
             <div v-if="day.inRange" class="absolute inset-0 pointer-events-none">
-              <span class="absolute top-0.5 left-1 text-[9px] font-medium text-stone-500/70 leading-none select-none z-10">
+              <span
+                class="absolute top-1 left-1.5 font-mono text-[11px] font-semibold leading-none select-none z-10"
+                :class="day.totalMinutes > 0 ? 'hm-num' : 'text-muted'"
+              >
                 {{ getDayNumber(day) }}
               </span>
             </div>
@@ -59,8 +73,8 @@
 
     <!-- Quarter View -->
     <div v-if="viewMode === 'quarter'" class="relative">
-      <div v-show="fade.left" class="pointer-events-none absolute inset-y-0 left-0 w-10 z-20 bg-gradient-to-r from-white to-transparent"></div>
-      <div v-show="fade.right" class="pointer-events-none absolute inset-y-0 right-0 w-10 z-20 bg-gradient-to-l from-white to-transparent"></div>
+      <div v-show="fade.left" class="pointer-events-none absolute inset-y-0 left-0 z-20 border-l-2 border-ink"></div>
+      <div v-show="fade.right" class="pointer-events-none absolute inset-y-0 right-0 z-20 border-r-2 border-ink"></div>
       <div ref="scrollEl" @scroll="updateFade" class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div class="flex gap-8 justify-center">
         <div v-for="(monthData, mi) in quarterMonths" :key="mi" class="flex-shrink-0 min-w-0">
@@ -79,13 +93,13 @@
               <div v-for="(week, wi) in monthData.weeks" :key="wi" class="flex flex-col gap-1">
                 <div :style="{ height: dayLabelSizeQ + 'px' }"></div>
                 <div v-for="(day, di) in week" :key="di"
-                  class="rounded-sm cursor-pointer relative overflow-hidden"
+                  class="cursor-pointer relative overflow-hidden"
+                  :data-today="day.date === todayStr && day.inRange ? '' : null"
                   :class="{
                     'opacity-0 pointer-events-none': !day.inRange,
-                    'border-2 border-blue-500': day.date === todayStr,
-                    'ring-1 ring-yellow-400/70 shadow-[0_0_4px_rgba(250,204,21,0.2)]': day.inRange && streakDaysSet.has(day.date)
+                    'hm-today': day.date === todayStr
                   }"
-                  :style="day.inRange ? { background: dayBgColor(day), width: cellSizeQ + 'px', height: cellSizeQ + 'px' } : { width: cellSizeQ + 'px', height: cellSizeQ + 'px', background: 'transparent' }"
+                  :style="day.inRange ? { ...dayTileStyle(day, 12), width: cellSizeQ + 'px', height: cellSizeQ + 'px' } : { width: cellSizeQ + 'px', height: cellSizeQ + 'px', background: 'transparent' }"
                   @mouseenter="day.inRange && hoverShow(day, $event)"
                   @mouseleave="hoverHide()"
                   @click="day.inRange && toggleTooltip(day, $event)"
@@ -106,8 +120,8 @@
 
     <!-- Year View -->
     <div v-if="viewMode === 'year'" class="relative">
-      <div v-show="fade.left" class="pointer-events-none absolute inset-y-0 left-0 w-10 z-20 bg-gradient-to-r from-white to-transparent"></div>
-      <div v-show="fade.right" class="pointer-events-none absolute inset-y-0 right-0 w-10 z-20 bg-gradient-to-l from-white to-transparent"></div>
+      <div v-show="fade.left" class="pointer-events-none absolute inset-y-0 left-0 z-20 border-l-2 border-ink"></div>
+      <div v-show="fade.right" class="pointer-events-none absolute inset-y-0 right-0 z-20 border-r-2 border-ink"></div>
       <div ref="scrollEl" @scroll="updateFade" class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div class="w-full">
         <div class="flex gap-1">
@@ -119,16 +133,16 @@
           </div>
           <div class="flex gap-1">
             <div v-for="(week, wi) in weeks" :key="wi" class="flex flex-col gap-1">
-              <div v-if="wi % 4 === 0" class="h-3 text-xs text-stone-400">{{ getMonthLabel(week) }}</div>
+              <div v-if="monthStartLabel(week)" class="h-3 text-xs text-stone-400 whitespace-nowrap">{{ monthStartLabel(week) }}</div>
               <div v-else class="h-3"></div>
               <div v-for="(day, di) in week" :key="di"
-                class="garden-cell w-3 h-3 rounded-[1px] cursor-pointer relative overflow-hidden"
+                class="garden-cell w-3 h-3 cursor-pointer relative overflow-hidden"
+                :data-today="day.date === todayStr && day.inRange ? '' : null"
                 :class="{
                   'opacity-0 pointer-events-none': !day.inRange,
-                  'border border-blue-500': day.date === todayStr,
-                  'ring-[0.5px] ring-yellow-400/70': day.inRange && streakDaysSet.has(day.date)
+                  'hm-today': day.date === todayStr
                 }"
-                :style="day.inRange ? { background: day.totalMinutes > 0 ? dayBgColor(day) : '#f3f4f6' } : { background: 'transparent' }"
+                :style="day.inRange ? dayTileStyle(day, 6) : { background: 'transparent' }"
                 @mouseenter="day.inRange && hoverShow(day, $event)"
                 @mouseleave="hoverHide()"
                 @click="day.inRange && toggleTooltip(day, $event)"
@@ -144,7 +158,7 @@
 
   <Teleport to="body">
     <div v-if="tooltip"
-      class="fixed z-50 px-3 py-2.5 bg-gray-900 text-white text-xs rounded-lg shadow-lg pointer-events-none leading-relaxed"
+      class="fixed z-50 px-3 py-2.5 bg-ink text-paper text-xs rounded-lg pointer-events-none leading-relaxed"
       :style="{
         left: tooltip.x + 'px',
         top: tooltip.y + 'px',
@@ -157,7 +171,7 @@
       <div v-if="tooltip.day.totalMinutes === 0">No activity</div>
       <div v-else>
         <div>Total: {{ formatTime(tooltip.day.totalMinutes) }}</div>
-        <div v-for="(activity, idx) in tooltip.day.activities" :key="idx" class="text-gray-300 truncate">
+        <div v-for="(activity, idx) in tooltip.day.activities" :key="idx" class="text-stone-300 truncate">
           {{ activity.language }} {{ activity.type }}: {{ formatTime(activity.minutes) }}
         </div>
       </div>
@@ -168,7 +182,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { localDateStr, daysBetween, getMonthRange, getQuarterRange, getYearRange } from '../lib/date.js'
-import { toHexColor, glossyGradient, lightenColor, darkenColor } from '../lib/color.js'
+import { tilePixels, tileBands, tileFade } from '../lib/tileArt.js'
 import { useLanguageLookup } from '../composables/useLanguageLookup.js'
 import { groupActivitiesByLanguageId } from '../lib/heatmap.js'
 
@@ -179,6 +193,7 @@ const props = defineProps({
   viewMode: { type: String, default: 'month' },
   viewDate: { type: Date, default: () => new Date() }
 })
+const emit = defineEmits(['navigate'])
 
 const { nameFor, colorFor, languageFor } = useLanguageLookup(() => props.languages)
 
@@ -275,31 +290,7 @@ onBeforeUnmount(() => {
 
 const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const dayLabelSizeQ = 16
-const cellSizeQ = 25
-
-const adjustColor = (color, intensity) => {
-  const hex = toHexColor(color)
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  const toHex = (v) => Math.round(v).toString(16).padStart(2, '0')
-  const rr = Math.round(243 + (r - 243) * intensity)
-  const gg = Math.round(244 + (g - 244) * intensity)
-  const bb = Math.round(246 + (b - 246) * intensity)
-  return `#${toHex(rr)}${toHex(gg)}${toHex(bb)}`
-}
-
-const getColorAtIntensity = (hex, minutes) => {
-  if (minutes === 0) return '#f3f4f6'
-  if (minutes <= 10) return adjustColor(hex, 0.15)
-  if (minutes <= 20) return adjustColor(hex, 0.25)
-  if (minutes <= 30) return adjustColor(hex, 0.35)
-  if (minutes <= 45) return adjustColor(hex, 0.45)
-  if (minutes <= 60) return adjustColor(hex, 0.55)
-  if (minutes <= 90) return adjustColor(hex, 0.7)
-  if (minutes <= 120) return adjustColor(hex, 0.85)
-  return hex
-}
+const cellSizeQ = 24 // 12 tile pixels at 2 screen px each
 
 const getLanguageActivities = (day) => {
   // Group by language id, not by display name. The day.activities we
@@ -312,77 +303,59 @@ const getLanguageActivities = (day) => {
   return groupActivitiesByLanguageId(day.activities, props.languages, nameFor)
 }
 
-// Build one continuous glossy gradient for a mixed-language day. Each
-// language gets a light→base→dark band sized by proportion, and adjacent
-// bands overlap at their base colors so the transition feels smooth rather
-// than tiled.
-const multiLanguageGradient = (day) => {
-  const groups = getLanguageActivities(day)
-  const entries = Object.entries(groups).sort((a, b) => b[1] - a[1])
-  const total = entries.reduce((s, [, mins]) => s + mins, 0)
-
-  const stops = []
-  let cumulative = 0
-  entries.forEach(([langId, mins], index) => {
-    const color = colorFor(langId)
-    const proportion = mins / total
-    const start = cumulative
-    const end = cumulative + proportion
-    const mid = (start + end) / 2
-
-    if (index === 0) {
-      stops.push(`${lightenColor(color, 0.35)} ${start * 100}%`)
-    }
-    stops.push(`${color} ${mid * 100}%`)
-    if (index === entries.length - 1) {
-      stops.push(`${darkenColor(color, 0.15)} ${end * 100}%`)
-    }
-    cumulative += proportion
-  })
-
-  return `linear-gradient(145deg, ${stops.join(', ')})`
-}
-
-const dayBgColor = (day) => {
-  if (day.totalMinutes === 0) return '#f3f4f6'
-  if (!useMosaic.value) {
-    const lang = props.filter.language
-      ? languageFor(props.filter.language)
-      : activeLanguages.value[0]
-    return glossyGradient(
-      getColorAtIntensity(lang?.color || '#16a34a', day.totalMinutes),
-      { lightenAmount: 0.12, darkenAmount: 0.06 }
-    )
-  }
-  // Mosaic mode: single-language days get a subtle glossy gradient at their
-  // intensity so the level differences stay readable; mixed days get a more
-  // pronounced glossy block blending each language.
-  const ids = Object.keys(getLanguageActivities(day))
-  if (ids.length === 1) {
-    return glossyGradient(
-      getColorAtIntensity(colorFor(ids[0]), day.totalMinutes),
-      { lightenAmount: 0.12, darkenAmount: 0.06 }
-    )
-  }
-  return multiLanguageGradient(day)
-}
-
 const getDayNumber = (day) => {
   return parseInt(day.date.split('-')[2], 10)
 }
 
-const colorLevels = computed(() => {
-  const lang = props.filter.language
-    ? languageFor(props.filter.language)
-    : activeLanguages.value[0]
-  const baseColor = lang?.color || '#16a34a'
-  return [
-    '#f3f4f6',
-    adjustColor(baseColor, 0.15), adjustColor(baseColor, 0.25),
-    adjustColor(baseColor, 0.35), adjustColor(baseColor, 0.45),
-    adjustColor(baseColor, 0.55), adjustColor(baseColor, 0.7),
-    adjustColor(baseColor, 0.85), baseColor
-  ]
+// Calendar tiles are pixel art ("sunset bands", src/lib/tileArt.js): painted
+// once per distinct look onto a tiny canvas and reused as a data URL, so a
+// year of days costs a handful of images, not 365 canvases.
+const tileCache = new Map()
+const tileImageStyle = ({ bands, minutes, size, streak }) => {
+  const studied = minutes > 0 && bands.length > 0
+  const key = studied
+    ? `${size}|${tileFade(minutes)}|${streak ? 1 : 0}|${bands.map(b => `${b.color}:${b.share.toFixed(3)}`).join(',')}`
+    : `${size}|empty`
+  let url = tileCache.get(key)
+  if (!url && typeof document !== 'undefined') {
+    const rows = tilePixels({ bands, minutes, size, streak })
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      rows.forEach((row, y) => row.forEach((c, x) => { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1) }))
+      url = canvas.toDataURL()
+      tileCache.set(key, url)
+    }
+  }
+  if (!url) return { background: '#e8ebdf' }
+  return { backgroundImage: `url(${url})`, backgroundSize: '100% 100%', imageRendering: 'pixelated' }
+}
+
+// One language's colour when filtered to it (or when only one is active),
+// otherwise each language's share of the day as stripes.
+const singleColor = () => {
+  const lang = props.filter.language ? languageFor(props.filter.language) : activeLanguages.value[0]
+  return lang?.color || '#16a34a'
+}
+const dayTileStyle = (day, size) => {
+  const minutes = day.totalMinutes
+  const bands = minutes <= 0 ? []
+    : useMosaic.value ? tileBands(getLanguageActivities(day), colorFor)
+    : tileBands({ only: minutes }, singleColor)
+  return tileImageStyle({ bands, minutes, size, streak: minutes > 0 && streakDaysSet.value.has(day.date) })
+}
+
+// Less → More legend for the single-language view, drawn with the same tiles.
+const legendTiles = computed(() => {
+  const color = singleColor()
+  return [0, 10, 30, 60, 120].map(minutes => tileImageStyle({
+    bands: minutes ? tileBands({ only: minutes }, () => color) : [],
+    minutes,
+    size: 6,
+    streak: false,
+  }))
 })
 
 const useMosaic = computed(() =>
@@ -476,11 +449,86 @@ const getEntriesForDate = (dateStr) => {
   })
 }
 
-const getMonthLabel = (week) => {
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const firstDay = week.find(d => d.totalMinutes > 0)
-  return firstDay ? monthNames[firstDay.month] : ''
+// Year view: name a month above the week its 1st falls in.
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const monthStartLabel = (week) => {
+  const first = week.find(d => d.inRange && d.date.endsWith('-01'))
+  return first ? MONTH_NAMES[first.month] : ''
 }
+
+// Month view strip: the viewed month with its neighbours either side.
+const monthPanes = computed(() => {
+  if (props.viewMode !== 'month') return []
+  const base = props.viewDate
+  return [-1, 0, 1].map(offset => {
+    const monthDate = new Date(base.getFullYear(), base.getMonth() + offset, 1)
+    const range = getMonthRange(monthDate)
+    return {
+      offset,
+      key: `${monthDate.getFullYear()}-${monthDate.getMonth()}`,
+      label: monthDate.toLocaleString('default', { month: 'long', year: 'numeric' }),
+      weeks: generateWeeks(range.start, range.end),
+    }
+  })
+})
+
+const monthStripEl = ref(null)
+let recentring = false
+let monthScrollTimer = null
+
+// Put the middle (viewed) month in the centre of the strip, instantly.
+const centerMonth = () => {
+  const el = monthStripEl.value
+  const pane = el?.children?.[1]
+  if (!el || !pane) return
+  recentring = true
+  el.scrollTo({ left: pane.offsetLeft - (el.clientWidth - pane.clientWidth) / 2, behavior: 'instant' })
+  requestAnimationFrame(() => requestAnimationFrame(() => { recentring = false }))
+}
+
+// When a swipe settles on a neighbour, move the timeframe there; the panes
+// then re-key and the strip re-centres on the new month.
+const onMonthScroll = () => {
+  if (recentring) return
+  if (tooltip.value) hideTooltip()
+  clearTimeout(monthScrollTimer)
+  monthScrollTimer = setTimeout(() => {
+    const el = monthStripEl.value
+    if (!el || recentring) return
+    const mid = el.scrollLeft + el.clientWidth / 2
+    let nearest = 1
+    let best = Infinity
+    Array.from(el.children).forEach((pane, i) => {
+      const d = Math.abs(pane.offsetLeft + pane.clientWidth / 2 - mid)
+      if (d < best) { best = d; nearest = i }
+    })
+    if (nearest !== 1) emit('navigate', nearest - 1)
+  }, 140)
+}
+
+// Quarter and year views open scrolled to today (start of the range when
+// today isn't in it).
+const scrollToToday = () => {
+  const el = scrollEl.value
+  if (!el) return
+  const cell = el.querySelector('[data-today]')
+  if (cell) {
+    const box = el.getBoundingClientRect()
+    const c = cell.getBoundingClientRect()
+    el.scrollLeft += (c.left + c.width / 2) - (box.left + el.clientWidth / 2)
+  } else {
+    el.scrollLeft = 0
+  }
+  updateFade()
+}
+
+watch(
+  () => [props.viewMode, props.viewDate?.getTime?.(), monthPanes.value.map(p => p.key).join()],
+  () => nextTick(() => (props.viewMode === 'month' ? centerMonth() : scrollToToday())),
+  { flush: 'post' }
+)
+onMounted(() => nextTick(() => (props.viewMode === 'month' ? centerMonth() : scrollToToday())))
+onBeforeUnmount(() => clearTimeout(monthScrollTimer))
 
 const formatTime = (minutes) => {
   const h = Math.floor(minutes / 60)
@@ -496,3 +544,19 @@ watch(
   { deep: true }
 )
 </script>
+
+<style scoped>
+/* Streak days carry a gold sparkle inside their tile art (tileArt.js), so
+   there's no ring here. Today gets a hard ink frame drawn outside the tile. */
+.hm-today {
+  outline: 2px solid #1b211d;
+  outline-offset: 1px;
+  z-index: 1;
+}
+/* Day number on a coloured tile: white with a 1px pixel outline, readable on
+   any language colour. */
+.hm-num {
+  color: #fff;
+  text-shadow: 1px 0 0 #1b211d, -1px 0 0 #1b211d, 0 1px 0 #1b211d, 0 -1px 0 #1b211d;
+}
+</style>

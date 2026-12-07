@@ -86,3 +86,28 @@ export async function downloadGardenPortrait(svgEl, { scale = 2 } = {}) {
   const blob = await svgToPngBlob(svgEl, { scale })
   downloadFile(portraitFilename(), blob, 'image/png')
 }
+
+// Pixel plot portrait: upscale the 160×96 plot canvas by an integer factor
+// with smoothing off, so the PNG keeps hard pixel edges.
+export function plotPortraitFilename(name, now = new Date()) {
+  const slug = String(name || 'plot').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'plot'
+  return `garten-plot-${slug}-${localDateStr(now)}.png`
+}
+
+export function downloadPlotPortrait(sourceCanvas, { name = '', scale = 8 } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!sourceCanvas) return reject(new Error('No canvas'))
+    const out = document.createElement('canvas')
+    out.width = sourceCanvas.width * scale
+    out.height = sourceCanvas.height * scale
+    const ctx = out.getContext('2d')
+    if (!ctx) return reject(new Error('No 2d context'))
+    ctx.imageSmoothingEnabled = false
+    ctx.drawImage(sourceCanvas, 0, 0, out.width, out.height)
+    out.toBlob((blob) => {
+      if (!blob) return reject(new Error('toBlob produced null'))
+      downloadFile(plotPortraitFilename(name), blob, 'image/png')
+      resolve()
+    }, 'image/png')
+  })
+}

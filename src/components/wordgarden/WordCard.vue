@@ -22,13 +22,13 @@
           </button>
           <span
             v-if="word.wordType"
-            class="text-[10px] font-medium text-stone-500 bg-stone-100 px-1.5 py-0.5 rounded-full"
+            class="text-[10px] font-medium text-stone-500 bg-stone-100 px-1.5 py-0.5 rounded-lg"
           >
             {{ WORD_TYPE_LABELS[word.wordType] || word.wordType }}
           </span>
           <span
             v-if="word.gender"
-            class="text-[10px] font-medium text-stone-500 bg-stone-100 px-1.5 py-0.5 rounded-full"
+            class="text-[10px] font-medium text-stone-500 bg-stone-100 px-1.5 py-0.5 rounded-lg"
           >
             {{ GENDER_LABELS[word.gender] || word.gender }}
           </span>
@@ -41,31 +41,25 @@
             :key="tag"
             type="button"
             @click="$emit('filter-tag', tag)"
-            class="text-[10px] font-medium text-garden-700 bg-garden-50 border border-garden-100 px-1.5 py-0.5 rounded-full hover:bg-garden-100 transition-colors"
+            class="text-[10px] font-medium text-garden-700 bg-garden-50 border border-garden-100 px-1.5 py-0.5 rounded-lg hover:bg-garden-100 transition-colors"
           >
             {{ tag }}
           </button>
         </div>
 
-        <!-- Album footer — only for the Mature deck's larger rows: a quiet
+        <!-- Album footer — only for the Learned group's larger rows: a quiet
              "back in Nd" caption plus a hairline showing how far the word
              has traveled through its current interval. -->
         <div v-if="isLg && dueInDays !== null" class="mt-1.5 max-w-[10rem]">
           <span class="text-[11px] text-stone-400">back in {{ dueInDays }}d</span>
-          <div class="w-full bg-stone-100 rounded-full h-1 overflow-hidden mt-1">
+          <div class="w-full bg-stone-100 h-1 overflow-hidden mt-1">
             <div
-              class="h-1 rounded-full bg-garden-400 transition-all duration-700 ease-out"
+              class="h-1 bg-garden-400 transition-all duration-700 ease-out"
               :style="{ width: (progressPct ?? 0) + '%' }"
             ></div>
           </div>
         </div>
       </div>
-      <span
-        v-if="due"
-        class="flex-shrink-0 text-[10px] font-semibold uppercase tracking-wider text-garden-700 bg-garden-50 border border-garden-100 px-2 py-0.5 rounded-full"
-      >
-        Due
-      </span>
       <div v-if="!hideActions" class="flex items-center flex-shrink-0">
         <button
           @click="startEdit"
@@ -122,7 +116,7 @@
           type="button"
           @click="draft.meaning = alt"
           :class="draft.meaning === alt ? 'bg-garden-600 text-white' : 'bg-white border border-line text-stone-600 hover:border-garden-200 hover:bg-garden-50'"
-          class="px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors"
+          class="px-2 py-0.5 rounded-lg text-[11px] font-medium transition-colors"
         >
           {{ alt }}
         </button>
@@ -139,7 +133,7 @@
           :key="t"
           type="button"
           @click="draft.wordType = draft.wordType === t ? '' : t"
-          class="px-2 py-0.5 rounded-full text-xs font-medium transition-all"
+          class="px-2 py-0.5 rounded-lg text-xs font-medium transition-all"
           :class="draft.wordType === t ? 'bg-stone-800 text-white shadow-pill' : 'bg-white border border-line text-stone-600 hover:border-stone-300'"
         >
           {{ WORD_TYPE_LABELS[t] }}
@@ -153,7 +147,7 @@
           :key="g"
           type="button"
           @click="draft.gender = draft.gender === g ? '' : g"
-          class="px-2 py-0.5 rounded-full text-xs font-medium transition-all"
+          class="px-2 py-0.5 rounded-lg text-xs font-medium transition-all"
           :class="draft.gender === g ? 'bg-garden-600 text-white shadow-pill' : 'bg-white border border-line text-stone-600 hover:border-garden-200'"
         >
           {{ GENDER_LABELS[g] }}
@@ -181,7 +175,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { Pencil, Trash2, Search, Loader2 } from 'lucide-vue-next'
-import { vocabGrowthStage, isDue, daysUntilDue, intervalProgress } from '../../lib/srs.js'
+import { vocabGrowthStage, daysUntilDue, intervalProgress } from '../../lib/srs.js'
 import { lookupWord } from '../../lib/dictLookup.js'
 import { gendersForLanguage, GENDER_LABELS } from '../../lib/grammaticalGender.js'
 import { WORD_TYPES, WORD_TYPE_LABELS, isNounlike } from '../../lib/wordType.js'
@@ -204,7 +198,7 @@ const props = defineProps({
   // When true, hide the inline edit/remove buttons. Used by the multi-
   // select mode in WordList — the parent owns the click/toggle instead.
   hideActions: { type: Boolean, default: false },
-  // 'md' (default, every deck) | 'lg' (the Mature deck's "album" treatment:
+  // 'md' (default, every deck) | 'lg' (the Learned group's "album" treatment:
   // a bigger glyph, a subtle ring on flourish words, and a quiet "back in
   // Nd" caption + interval-progress hairline under the term).
   size: { type: String, default: 'md' },
@@ -213,7 +207,6 @@ const props = defineProps({
 const emit = defineEmits(['update', 'remove', 'filter-tag'])
 
 const growth = computed(() => vocabGrowthStage(props.word))
-const due = computed(() => isDue(props.word))
 const availableGenders = computed(() => gendersForLanguage(props.languageName))
 
 const isLg = computed(() => props.size === 'lg')

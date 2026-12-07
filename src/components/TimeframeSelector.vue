@@ -1,12 +1,12 @@
 <template>
   <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-100/80 border border-line">
+      <div class="inline-flex items-center border border-ink">
         <button
           v-for="mode in modes"
           :key="mode.value"
           @click="$emit('mode-change', mode.value)"
-          class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200"
-          :class="viewMode === mode.value ? 'bg-white text-garden-700 shadow-pill' : 'text-stone-500 hover:text-stone-700'"
+          class="px-3 sm:px-4 py-1.5 text-sm font-semibold transition-colors duration-150 border-l border-ink first:border-l-0"
+          :class="viewMode === mode.value ? 'bg-ink text-paper' : 'text-ink hover:bg-cover/5'"
         >
           {{ mode.label }}
         </button>

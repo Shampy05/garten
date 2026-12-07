@@ -67,11 +67,11 @@ const props = defineProps({
   languageCode: { type: String, default: null },
   languageName: { type: String, default: null },
   sourceTitle: { type: String, default: null },
-  // Forwarded to WordCard — 'md' (default) or 'lg' (Mature deck's album row).
+  // Forwarded to WordCard — 'md' (default) or 'lg' (Learned group's album row).
   size: { type: String, default: 'md' },
   // True for a word that just crossed a growth-stage glyph in the review
   // session that closed moments ago — plays a one-time grow-in flash where
-  // it resurfaces (e.g. moving from "Needs water" into "Mature").
+  // it resurfaces (e.g. moving from "To review" into "Learned").
   justAdvanced: { type: Boolean, default: false },
 })
 

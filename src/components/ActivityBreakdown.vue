@@ -1,5 +1,5 @@
 <template>
-  <div class="gp-card gp-pad">
+  <div class="pt-1">
     <div class="flex items-baseline justify-between mb-4">
       <h3 class="gp-title text-lg">Activity Breakdown</h3>
       <span v-if="rows.length > 0" class="text-xs text-stone-400 tabular-nums">{{ grandTotalFormatted }} total</span>
@@ -18,7 +18,7 @@
             <span class="text-stone-400"> · {{ row.pct }}%</span>
           </span>
         </div>
-        <div class="flex gap-0.5 h-2.5 rounded-full overflow-hidden bg-stone-100 ring-1 ring-inset ring-black/5">
+        <div class="flex gap-0.5 h-2.5 overflow-hidden bg-stone-100 ring-1 ring-inset ring-black/5">
           <div
             v-for="seg in row.segments"
             :key="seg.type"

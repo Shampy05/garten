@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div v-if="visible" class="fixed inset-0 z-50 overflow-y-auto">
-      <div class="fixed inset-0 bg-stone-900/25 backdrop-blur-sm animate-fade-up" @click="close"></div>
+      <div class="fixed inset-0 bg-ink/40 animate-fade-up" @click="close"></div>
       <div class="relative min-h-full flex items-start sm:items-center justify-center p-4 sm:py-12" @click.self="close">
         <div class="relative gp-card shadow-hero w-full max-w-lg p-5 sm:p-6 animate-grow-in">
           <!-- Header -->
@@ -102,7 +102,7 @@
                     fill="#287a41"
                   />
                 </svg>
-                <div v-if="phase === 'scanning'" class="absolute inset-0 bg-stone-900/35 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 text-white">
+                <div v-if="phase === 'scanning'" class="absolute inset-0 bg-ink/55 flex flex-col items-center justify-center gap-2 text-white">
                   <Loader2 :size="24" class="animate-spin" />
                   <span class="text-sm font-medium">Reading the page…</span>
                 </div>
@@ -119,7 +119,7 @@
                       :key="cand.lower"
                       type="button"
                       @click="toggle(cand.lower)"
-                      class="px-2.5 py-1 rounded-full text-xs font-medium transition-all inline-flex items-center gap-1"
+                      class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all inline-flex items-center gap-1"
                       :class="selected.has(cand.lower)
                         ? 'bg-garden-600 text-white shadow-pill'
                         : 'bg-white border border-line text-stone-700 hover:border-garden-200 hover:bg-garden-50'"
@@ -141,7 +141,7 @@
                     <span
                       v-for="term in plantedChips"
                       :key="`p-${term}`"
-                      class="px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-400 inline-flex items-center gap-1"
+                      class="px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 text-stone-400 inline-flex items-center gap-1"
                     >
                       <Check :size="11" />
                       {{ term }}
@@ -220,7 +220,7 @@
                       type="button"
                       @click="pickAlternative(row, alt)"
                       :class="row.definition === alt ? 'bg-garden-600 text-white' : 'bg-white border border-line text-stone-600 hover:border-garden-200 hover:bg-garden-50'"
-                      class="px-2 py-1 rounded-full text-[11px] font-medium transition-colors"
+                      class="px-2 py-1 rounded-lg text-[11px] font-medium transition-colors"
                     >
                       {{ alt }}
                     </button>
@@ -277,7 +277,7 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   languages: { type: Array, default: () => [] },
   entries: { type: Array, default: () => [] },
-  // Capture-from-reading presets (Library entry point). presetLanguageId is
+  // Capture-from-reading presets (Reading card entry point). presetLanguageId is
   // null when the book's language isn't tracked at all — the modal then
   // shows an amber notice instead of a capture button, mirroring the
   // removed MineWordsModal's same guard.

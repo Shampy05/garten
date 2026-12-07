@@ -51,7 +51,7 @@
                 v-for="type in ACTIVITY_TYPES"
                 :key="type"
                 @click="toggleType(type)"
-                class="px-3 py-1 rounded-full text-xs font-medium border transition-colors capitalize"
+                class="px-3 py-1 rounded-lg text-xs font-medium border transition-colors capitalize"
                 :class="selectedTypes.includes(type)
                   ? 'text-white border-transparent'
                   : 'text-stone-500 bg-stone-50 border-line hover:border-stone-300'"

@@ -106,40 +106,6 @@ export function currentReadingBook(savedBooks = []) {
   }
 }
 
-// The "nightstand" — a small strip of every book currently in progress, in
-// the same started-then-furthest-along order as `currentReadingBook`. Up to
-// `limit` (default 4); empty array when there's nothing being read. Returns
-// the same compact shape as currentReadingBook so the component can render
-// each cover identically.
-export function nightstandBooks(savedBooks = [], limit = 4) {
-  const reading = savedBooks.filter((b) => b.record && b.record.status === 'reading')
-  if (reading.length === 0) return []
-  const progress = (b) => {
-    const cur = Number(b.record.currentPage) || 0
-    const tot = Number(b.record.totalPages) || 0
-    return tot > 0 ? cur / tot : 0
-  }
-  const sorted = reading.slice().sort((a, b) => {
-    const byStart = String(b.record.startedAt || '').localeCompare(String(a.record.startedAt || ''))
-    if (byStart !== 0) return byStart
-    return progress(b) - progress(a)
-  })
-  return sorted.slice(0, limit).map((book) => {
-    const cur = Number(book.record.currentPage) || 0
-    const tot = Number(book.record.totalPages) || 0
-    return {
-      id: book.id,
-      title: book.title,
-      author: book.author,
-      coverUrl: book.coverUrl,
-      languageCode: book.languageCode,
-      currentPage: cur,
-      totalPages: tot,
-      pct: tot > 0 ? Math.min(100, Math.round((cur / tot) * 100)) : 0,
-    }
-  })
-}
-
 // A handful of earned "recent milestones" for the self profile — the proud,
 // non-preachy highlights. Threshold ladders so only the highest cleared rung of
 // each kind shows. Returns at most `limit`, ordered by our sense of impressiveness.
