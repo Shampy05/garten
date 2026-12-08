@@ -1,5 +1,4 @@
 <template>
-  <!-- PROTOTYPE (sand jar, `?jar`): stands in for the bloom's flower. -->
   <figure class="sand-jar shrink-0 mx-auto">
     <canvas
       ref="canvas"
@@ -23,7 +22,7 @@
 </template>
 
 <script setup>
-// PROTOTYPE: a pixel-art jar of sand for the period. Layout and pixels are
+// A pixel-art jar of sand for the period (Top languages). Layout and pixels are
 // pure (src/lib/sandJar.js); this paints them onto a tiny canvas scaled up
 // with `image-rendering: pixelated`, pours the sand in once on mount (~1s,
 // skipped under reduced motion) and fades other languages while one is

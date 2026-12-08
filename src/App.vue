@@ -294,8 +294,7 @@
             />
           </div>
           <div class="w-full lg:w-72 flex-shrink-0 border-t border-ink pt-2 lg:border-t-0 lg:pt-0">
-            <!-- PROTOTYPE: `?jar` swaps the bloom's flower for the sand jar. -->
-            <LanguageBloom :entries="periodAllEntries" :languages="data.languages" :period-label="periodLabel" :jar="jarPreview" :weekly-goal="weeklyGoal" :range="heroPeriodRange" />
+            <TopLanguages :entries="periodAllEntries" :languages="data.languages" :period-label="periodLabel" :weekly-goal="weeklyGoal" :range="heroPeriodRange" />
           </div>
         </div>
       </section>
@@ -595,7 +594,7 @@ import { languagesByActivity } from './lib/languageOrder.js'
 import AuthScreen from './components/AuthScreen.vue'
 import LanguageSetup from './components/LanguageSetup.vue'
 import LogSheet from './components/LogSheet.vue'
-import LanguageBloom from './components/almanac/LanguageBloom.vue'
+import TopLanguages from './components/almanac/TopLanguages.vue'
 import WeeklyRhythm from './components/almanac/WeeklyRhythm.vue'
 import LanguageManager from './components/LanguageManager.vue'
 import FilterBar from './components/FilterBar.vue'
@@ -831,9 +830,6 @@ const periodLabel = computed(() => {
   if (viewMode.value === 'quarter') return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`
   return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 })
-
-// PROTOTYPE: open the app with `?jar` to see Top languages as a sand jar.
-const jarPreview = new URLSearchParams(location.search).has('jar')
 
 // Every language in the period (ignores the FilterBar), for Top languages.
 const periodAllEntries = computed(() => {

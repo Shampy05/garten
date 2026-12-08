@@ -1,4 +1,4 @@
-// PROTOTYPE (sand jar, `?jar`): the period as a pixel-art glass jar of sand.
+// Top languages' sand jar: the period as a pixel-art glass jar of sand.
 // Every session pours a layer in its language's colour, oldest at the
 // bottom; layer thickness ∝ minutes. The rim is the period's goal (weekly
 // goal × days / 7); time beyond it heaps above the rim as a dome, the
