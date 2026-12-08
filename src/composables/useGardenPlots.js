@@ -2,7 +2,7 @@ import { ref, computed, watch } from 'vue'
 import { supabase } from '../lib/supabase.js'
 import { useAuth } from './useAuth.js'
 import { useToast } from './useToast.js'
-import { buyErrorMessage } from '../lib/gardenEconomy.js'
+import { buyErrorMessage, refundErrorMessage } from '../lib/gardenEconomy.js'
 
 // Garden plots state: the decoration catalog, the items this gardener owns
 // (placed or in the tray), and their seed balance + unlock progress.
@@ -33,6 +33,7 @@ const catalogToCamel = (r) => ({
   footprintW: r.footprint_w,
   giftOn: r.gift_on,
   sort: r.sort,
+  addedAt: r.added_at ?? null,
 })
 
 const itemToCamel = (r) => ({
@@ -44,6 +45,7 @@ const itemToCamel = (r) => ({
   flipped: !!r.flipped,
   source: r.source,
   createdAt: r.created_at,
+  firstPlacedAt: r.first_placed_at ?? null,
 })
 
 export function useGardenPlots() {
@@ -112,12 +114,34 @@ export function useGardenPlots() {
     return item
   }
 
+  // Return a never-placed shop item for its full price (server checks it).
+  async function refund(id) {
+    const { data, error } = await supabase.rpc('refund_garden_item', { p_item: id })
+    if (error) {
+      toast.error(refundErrorMessage(error.message))
+      return null
+    }
+    items.value = items.value.filter((it) => it.id !== id)
+    await refreshState()
+    return data
+  }
+
+  // Seeds that deleting this language would remove (for the delete dialog);
+  // null when unknown.
+  async function seedsFromLanguage(languageId) {
+    if (!available.value) return null
+    const { data, error } = await supabase.rpc('seeds_from_language', { p_lang: languageId })
+    return error ? null : data
+  }
+
   // Optimistic placement update with rollback.
   async function patch(id, fields) {
     const idx = items.value.findIndex((it) => it.id === id)
     if (idx < 0) return
     const prev = items.value[idx]
     const next = { ...prev, ...fields }
+    // Mirrors the server trigger: once placed, never refundable.
+    if (next.languageId && !next.firstPlacedAt) next.firstPlacedAt = new Date().toISOString()
     items.value = items.value.map((it) => (it.id === id ? next : it))
     const { error } = await supabase
       .from('garden_items')
@@ -149,6 +173,8 @@ export function useGardenPlots() {
     reload: load,
     afterEarning,
     buy,
+    refund,
+    seedsFromLanguage,
     place,
     stash,
     flip,

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   footprintW, itemAt, canPlace, isPlantCell, trayItems,
   unlockStatus, shopState, giftLabel, buyErrorMessage,
+  isRefundable, refundErrorMessage, isNewItem, NEW_ITEM_DAYS, formatSeeds, balanceNote,
 } from './gardenEconomy.js'
 
 const item = (id, itemKey, languageId, x, y) => ({ id, itemKey, languageId, x, y, flipped: false })
@@ -64,12 +65,14 @@ describe('shop', () => {
     })
     expect(unlockStatus(bench, { days_practiced: 4 }).fraction).toBeCloseTo(4 / 7)
     expect(unlockStatus(bench, { days_practiced: 6 }).remaining).toBe('1 more day')
-    expect(unlockStatus(bench, { days_practiced: 9 })).toMatchObject({ unlocked: true, remaining: '' })
+    expect(unlockStatus(bench, { days_practiced: 9 })).toMatchObject({ unlocked: true, remaining: '', label: '' })
+    expect(unlockStatus(bench, { days_practiced: 4 }).label).toBe('Unlocks at 7 days practiced · 3 to go')
     expect(unlockStatus(fence, {})).toMatchObject({ unlocked: true })
   })
   it('rounds fractional hour progress up', () => {
     const pond = { price: 150, unlockKind: 'max_lang_hours', unlockValue: 25 }
     expect(unlockStatus(pond, { max_lang_hours: 23.4 }).remaining).toBe('2h more in one language')
+    expect(unlockStatus(pond, { max_lang_hours: 23.4 }).label).toBe('Unlocks at 25h in one language · 2h to go')
   })
   it('classifies shop state', () => {
     expect(shopState(signpost, {}, 999)).toBe('gift')
@@ -81,5 +84,42 @@ describe('shop', () => {
     expect(giftLabel('days_7')).toBe('Gift for 7 days practiced')
     expect(buyErrorMessage('insufficient_seeds')).toBe('Not enough seeds yet.')
     expect(buyErrorMessage('something else')).toMatch(/try again/)
+  })
+})
+
+describe('refunds', () => {
+  const bought = { id: 'a', source: 'shop', languageId: null, firstPlacedAt: null }
+  it('offers a refund only for never-placed shop items', () => {
+    expect(isRefundable(bought)).toBe(true)
+    expect(isRefundable({ ...bought, firstPlacedAt: '2026-12-08T10:00:00Z' })).toBe(false)
+    expect(isRefundable({ ...bought, languageId: 'fr' })).toBe(false)
+    expect(isRefundable({ ...bought, source: 'gift' })).toBe(false)
+    expect(isRefundable(null)).toBe(false)
+  })
+  it('maps refund errors to gentle copy', () => {
+    expect(refundErrorMessage('already_placed')).toMatch(/stays/)
+    expect(refundErrorMessage('not_refundable')).toMatch(/Gifts/)
+    expect(refundErrorMessage('boom')).toMatch(/try again/)
+  })
+})
+
+describe('catalog + balance display', () => {
+  const now = new Date('2026-12-20T12:00:00Z')
+  it('tags items added in the last two weeks as new', () => {
+    expect(NEW_ITEM_DAYS).toBe(14)
+    expect(isNewItem({ addedAt: '2026-12-19T00:00:00Z' }, now)).toBe(true)
+    expect(isNewItem({ addedAt: '2026-12-06T12:00:01Z' }, now)).toBe(true)
+    expect(isNewItem({ addedAt: '2026-12-06T12:00:00Z' }, now)).toBe(false)
+    expect(isNewItem({ addedAt: '2026-12-01T00:00:00Z' }, now)).toBe(false)
+    expect(isNewItem({ addedAt: null }, now)).toBe(false)
+    expect(isNewItem({ addedAt: 'nonsense' }, now)).toBe(false)
+  })
+  it('shows a negative balance honestly, with one neutral line', () => {
+    expect(formatSeeds(42)).toBe('42')
+    expect(formatSeeds(0)).toBe('0')
+    expect(formatSeeds(-24)).toBe('\u221224')
+    expect(balanceNote(-24)).toMatch(/below zero/)
+    expect(balanceNote(0)).toBe('')
+    expect(balanceNote(10)).toBe('')
   })
 })

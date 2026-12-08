@@ -48,7 +48,7 @@
                 v-if="gardenPlots.available.value"
                 class="font-mono text-[12px] text-gold border border-gold px-2 py-0.5 tabular-nums uppercase tracking-[0.06em]"
                 title="Seeds to spend on your plots"
-              >{{ gardenPlots.state.value.balance }} seeds</span>
+              >{{ formatSeeds(gardenPlots.state.value.balance) }} seeds</span>
                 <!-- Account menu: identity + the chrome that used to crowd the header -->
                 <div class="relative flex-shrink-0" ref="userMenuRef">
                   <button
@@ -611,6 +611,7 @@ import PlotCarousel from './components/garden/PlotCarousel.vue'
 import PlotEditor from './components/garden/PlotEditor.vue'
 import SessionStamp from './components/SessionStamp.vue'
 import { useGardenPlots } from './composables/useGardenPlots.js'
+import { formatSeeds } from './lib/gardenEconomy.js'
 import GardenerProfile from './components/GardenerProfile.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import Toast from './components/Toast.vue'
@@ -973,7 +974,8 @@ const { goalHours, goalEditing, weekMinutes, goalProgress, goalSegments, saveGoa
   computed(() => data.value.entries),
   computed(() => data.value.languages),
   weeklyGoal,
-  saveGoal
+  // A goal change recomputes this week's +40 server-side; refresh the balance.
+  async (hours) => { await saveGoal(hours); gardenPlots.afterEarning() }
 )
 
 // Everything the self-profile modal renders from — assembled here so it reads
@@ -1238,7 +1240,12 @@ function openBookCapture(book, language) {
 }
 
 const addLanguage = (language) => { storageAddLanguage(language) }
-const deleteLanguage = (langId) => { storageDeleteLanguage(langId) }
+// Deleting a language removes the seeds its sessions earned (server
+// triggers) and sends its plot's items to the tray, so re-read both.
+const deleteLanguage = async (langId) => {
+  await storageDeleteLanguage(langId)
+  gardenPlots.afterEarning()
+}
 const updateLanguage = (data) => { const { id, ...updates } = data; storageUpdateLanguage(id, updates) }
 const deleteEntry = (id) => { storageDeleteEntry(id) }
 // Recent-sessions rows are display copies (tagged with `kind`, possibly a

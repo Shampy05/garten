@@ -50,14 +50,16 @@ export const trayItems = (items) => items.filter((it) => !it.languageId)
 // -- shop -----------------------------------------------------------------------------
 
 const UNLOCK_COPY = {
-  days_practiced: { unit: (n) => `${n} day${n === 1 ? '' : 's'} practiced`, more: (n) => `${n} more day${n === 1 ? '' : 's'}` },
-  max_lang_hours: { unit: (n) => `${n}h in one language`, more: (n) => `${n}h more in one language` },
-  books_finished: { unit: (n) => `${n} finished book${n === 1 ? '' : 's'}`, more: (n) => `${n} more book${n === 1 ? '' : 's'}` },
-  words_reviewed: { unit: (n) => `${n} word reviews`, more: (n) => `${n} more review${n === 1 ? '' : 's'}` },
+  days_practiced: { unit: (n) => `${n} day${n === 1 ? '' : 's'} practiced`, more: (n) => `${n} more day${n === 1 ? '' : 's'}`, left: (n) => `${n} to go` },
+  max_lang_hours: { unit: (n) => `${n}h in one language`, more: (n) => `${n}h more in one language`, left: (n) => `${n}h to go` },
+  books_finished: { unit: (n) => `${n} finished book${n === 1 ? '' : 's'}`, more: (n) => `${n} more book${n === 1 ? '' : 's'}`, left: (n) => `${n} to go` },
+  words_reviewed: { unit: (n) => `${n} word reviews`, more: (n) => `${n} more review${n === 1 ? '' : 's'}`, left: (n) => `${n} to go` },
 }
 
+// `label` is the calm line the shop shows on a locked item: what unlocks it
+// and how far is left, as plain information ("Unlocks at 14 days practiced · 3 to go").
 export function unlockStatus(entry, progress = {}) {
-  if (!entry.unlockKind) return { unlocked: true, fraction: 1, need: '', remaining: '' }
+  if (!entry.unlockKind) return { unlocked: true, fraction: 1, need: '', remaining: '', label: '' }
   const have = Number(progress[entry.unlockKind] || 0)
   const target = entry.unlockValue
   const copy = UNLOCK_COPY[entry.unlockKind]
@@ -67,6 +69,7 @@ export function unlockStatus(entry, progress = {}) {
     fraction: target > 0 ? Math.min(1, have / target) : 1,
     need: copy ? copy.unit(target) : '',
     remaining: copy && left > 0 ? copy.more(left) : '',
+    label: copy && left > 0 ? `Unlocks at ${copy.unit(target)} · ${copy.left(left)}` : '',
   }
 }
 
@@ -95,4 +98,46 @@ export function buyErrorMessage(message = '') {
   if (message.includes('locked')) return 'That one is still locked.'
   if (message.includes('not_for_sale')) return 'That one is a gift, not for sale.'
   return 'Could not buy that — try again.'
+}
+
+// -- refunds ---------------------------------------------------------------------------
+
+// A shop item that has never been placed can go back for its full price.
+// Gifts cost nothing, so they never can. The server (refund_garden_item) is
+// the authority; this only decides whether to offer the button.
+export function isRefundable(item) {
+  return !!item && item.source === 'shop' && !item.firstPlacedAt && !item.languageId
+}
+
+export function refundErrorMessage(message = '') {
+  if (message.includes('already_placed')) return 'That one has been in a plot, so it stays.'
+  if (message.includes('not_refundable')) return 'Gifts can’t be returned.'
+  return 'Could not return that — try again.'
+}
+
+// -- catalog + balance display -----------------------------------------------------------
+
+export const NEW_ITEM_DAYS = 14
+
+// "New" tag for items added to the catalog in the last NEW_ITEM_DAYS days.
+export function isNewItem(entry, now = new Date()) {
+  if (!entry?.addedAt) return false
+  const added = new Date(entry.addedAt).getTime()
+  if (Number.isNaN(added)) return false
+  const age = now.getTime() - added
+  return age >= 0 && age < NEW_ITEM_DAYS * 86400000
+}
+
+// The balance as shown: a true minus sign when below zero, never hidden.
+export function formatSeeds(balance) {
+  const n = Number(balance) || 0
+  return n < 0 ? `\u2212${Math.abs(n)}` : String(n)
+}
+
+// One neutral line for a balance below zero (removed sessions took back
+// seeds that were already spent), or '' when there's nothing to explain.
+export function balanceNote(balance) {
+  return Number(balance) < 0
+    ? 'Some sessions were removed, so your balance is below zero. New practice brings it back.'
+    : ''
 }

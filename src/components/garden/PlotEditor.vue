@@ -16,7 +16,7 @@
           </div>
           <div class="flex items-center gap-2">
             <span v-if="gp.available.value" class="seed-pill" :title="'Seeds to spend'">
-              <span class="tabular-nums">{{ gp.state.value.balance }}</span> seeds
+              <span class="tabular-nums">{{ formatSeeds(gp.state.value.balance) }}</span> seeds
             </span>
             <button @click="close" class="gp-icon-btn w-8 h-8" aria-label="Close">
               <X :size="18" />
@@ -111,57 +111,75 @@
                 Your tray is empty. Earn seeds by practising, then pick something from the shop.
               </p>
               <div v-else class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-                <button
-                  v-for="g in trayGroups"
-                  :key="g.key"
-                  class="tray-card"
-                  :class="pendingKey === g.key ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-stone-400'"
-                  :aria-pressed="pendingKey === g.key"
-                  @click="pickFromTray(g)"
-                >
-                  <div class="h-16 flex items-end justify-center"><ItemSprite :item-key="g.key" :scale="2" /></div>
-                  <span class="text-xs text-stone-600 truncate w-full text-center">{{ titleFor(g.key) }}</span>
-                  <span v-if="g.ids.length > 1" class="absolute top-1 right-1.5 text-[11px] text-stone-500 tabular-nums">×{{ g.ids.length }}</span>
-                </button>
+                <div v-for="g in trayGroups" :key="g.key" class="shrink-0 w-24 flex flex-col gap-1">
+                  <button
+                    class="tray-card"
+                    :class="pendingKey === g.key ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-stone-400'"
+                    :aria-pressed="pendingKey === g.key"
+                    @click="pickFromTray(g)"
+                  >
+                    <div class="h-16 flex items-end justify-center"><ItemSprite :item-key="g.key" :scale="2" /></div>
+                    <span class="text-xs text-stone-600 truncate w-full text-center">{{ titleFor(g.key) }}</span>
+                    <span v-if="g.ids.length > 1" class="absolute top-1 right-1.5 text-[11px] text-stone-500 tabular-nums">×{{ g.ids.length }}</span>
+                  </button>
+                  <button
+                    v-if="g.refundableIds.length"
+                    class="return-btn"
+                    :disabled="returning === g.key"
+                    :aria-label="`Return one ${titleFor(g.key).toLowerCase()} for ${priceFor(g.key)} seeds`"
+                    @click="refundOne(g)"
+                  >
+                    {{ returning === g.key ? 'Returning…' : `Return · +${priceFor(g.key)}` }}
+                  </button>
+                </div>
               </div>
+              <p v-if="trayGroups.some((g) => g.refundableIds.length)" class="mt-2 text-xs text-stone-500">
+                Changed your mind? Anything you haven’t placed yet goes back for its full price.
+              </p>
             </div>
 
             <!-- Shop -->
-            <div v-else class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <div v-for="entry in shopEntries" :key="entry.key" class="shop-card" :class="{ 'opacity-60': entry.state === 'locked' }">
-                <div class="h-16 flex items-end justify-center"><ItemSprite :item-key="entry.key" :scale="2" /></div>
-                <span class="text-sm text-stone-800 font-medium truncate">{{ entry.name }}</span>
+            <div v-else>
+              <p v-if="balanceNote(gp.state.value.balance)" class="mb-3 text-sm text-stone-600">
+                {{ balanceNote(gp.state.value.balance) }}
+              </p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div v-for="entry in shopEntries" :key="entry.key" class="shop-card relative" :class="{ 'opacity-60': entry.state === 'locked' }">
+                  <span v-if="entry.isNew" class="new-tag">New</span>
+                  <div class="h-16 flex items-end justify-center"><ItemSprite :item-key="entry.key" :scale="2" /></div>
+                  <span class="text-sm text-stone-800 font-medium truncate">{{ entry.name }}</span>
 
-                <template v-if="entry.state === 'gift'">
-                  <span class="text-xs text-stone-500 leading-snug">{{ entry.giftText }}</span>
-                  <span class="text-xs font-medium" :class="entry.owned ? 'text-garden-600' : 'text-stone-400'">
-                    {{ entry.owned ? 'Received' : 'Not yet' }}
-                  </span>
-                </template>
-                <template v-else-if="entry.state === 'locked'">
-                  <span class="text-xs text-stone-500 leading-snug flex items-center gap-1"><Lock :size="11" /> {{ entry.unlock.remaining }}</span>
-                  <div class="h-1 bg-stone-200 overflow-hidden">
-                    <div class="h-full bg-stone-500" :style="{ width: `${Math.max(4, entry.unlock.fraction * 100)}%` }"></div>
-                  </div>
-                </template>
-                <button
-                  v-else
-                  class="buy-btn"
-                  :disabled="entry.state === 'short' || buying === entry.key"
-                  @click="buy(entry.key)"
-                >
-                  <span>{{ buying === entry.key ? 'Buying…' : 'Buy' }}</span>
-                  <span class="opacity-60" aria-hidden="true">·</span>
-                  <Sprout :size="12" />
-                  <span class="tabular-nums">{{ entry.price }}</span>
-                  <span class="sr-only">seeds</span>
-                </button>
+                  <template v-if="entry.state === 'gift'">
+                    <span class="text-xs text-stone-500 leading-snug">{{ entry.giftText }}</span>
+                    <span class="text-xs font-medium" :class="entry.owned ? 'text-garden-600' : 'text-stone-400'">
+                      {{ entry.owned ? 'Received' : 'Not yet' }}
+                    </span>
+                  </template>
+                  <template v-else-if="entry.state === 'locked'">
+                    <span class="text-xs text-stone-500 leading-snug flex items-start gap-1"><Lock :size="11" class="mt-0.5 shrink-0" /> {{ entry.unlock.label }}</span>
+                    <div class="h-1 bg-stone-200 overflow-hidden">
+                      <div class="h-full bg-stone-500" :style="{ width: `${Math.max(4, entry.unlock.fraction * 100)}%` }"></div>
+                    </div>
+                  </template>
+                  <button
+                    v-else
+                    class="buy-btn"
+                    :disabled="entry.state === 'short' || buying === entry.key"
+                    @click="buy(entry.key)"
+                  >
+                    <span>{{ buying === entry.key ? 'Buying…' : 'Buy' }}</span>
+                    <span class="opacity-60" aria-hidden="true">·</span>
+                    <Sprout :size="12" />
+                    <span class="tabular-nums">{{ entry.price }}</span>
+                    <span class="sr-only">seeds</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             <p class="mt-4 text-xs text-stone-400 leading-relaxed">
-              Seeds grow from showing up: 10 for each day you practise a language, plus up to 8 more for your first hour.
-              Finished books, word reviews and hitting your weekly goal add more.
+              Seeds grow from showing up: 10 for each day you practise, plus 2 for every 15 minutes in a language
+              (up to 8 a day each). Finished books, word reviews and hitting your weekly goal add more.
             </p>
           </div>
         </div>
@@ -182,7 +200,10 @@ import ItemSprite from './ItemSprite.vue'
 import { buildPlotScene, PLOT, plotStyleFor } from '../../lib/plotScene.js'
 import { FLOWER_SPECIES, GROUND_THEMES } from '../../lib/plotArt.js'
 import PlantPreview from './PlantPreview.vue'
-import { canPlace, itemAt, isPlantCell, trayItems, unlockStatus, shopState, giftLabel } from '../../lib/gardenEconomy.js'
+import {
+  canPlace, itemAt, isPlantCell, trayItems, unlockStatus, shopState, giftLabel,
+  isRefundable, isNewItem, formatSeeds, balanceNote,
+} from '../../lib/gardenEconomy.js'
 import { useGardenPlots } from '../../composables/useGardenPlots.js'
 
 const props = defineProps({
@@ -207,6 +228,7 @@ const pendingKey = ref(null)
 const selectedId = ref(null)
 const tab = ref('style')
 const buying = ref(null)
+const returning = ref(null)
 
 function reset() {
   mode.value = 'idle'
@@ -304,7 +326,7 @@ async function onCell(cell) {
   if (mode.value === 'placing' || mode.value === 'moving') {
     if (!validTarget(cell)) return
     const id = mode.value === 'placing'
-      ? trayItems(gp.items.value).find((i) => i.itemKey === pendingKey.value)?.id
+      ? trayPick(pendingKey.value)
       : selectedId.value
     reset()
     if (id) await gp.place(id, langId.value, cell.x, cell.y)
@@ -317,6 +339,13 @@ async function onCell(cell) {
   } else {
     reset()
   }
+}
+
+// Place a copy that has been in a plot before when there is one, so a
+// never-placed copy keeps its full-price return.
+function trayPick(key) {
+  const copies = trayItems(gp.items.value).filter((i) => i.itemKey === key)
+  return (copies.find((i) => !isRefundable(i)) || copies[0])?.id
 }
 
 function pickFromTray(group) {
@@ -335,8 +364,10 @@ function toTray(id) {
 const trayGroups = computed(() => {
   const groups = new Map()
   for (const it of trayItems(gp.items.value)) {
-    if (!groups.has(it.itemKey)) groups.set(it.itemKey, { key: it.itemKey, ids: [] })
-    groups.get(it.itemKey).ids.push(it.id)
+    if (!groups.has(it.itemKey)) groups.set(it.itemKey, { key: it.itemKey, ids: [], refundableIds: [] })
+    const g = groups.get(it.itemKey)
+    g.ids.push(it.id)
+    if (isRefundable(it)) g.refundableIds.push(it.id)
   }
   return [...groups.values()]
 })
@@ -351,6 +382,18 @@ const tabs = computed(() => gp.available.value
     ]
   : [{ key: 'style', label: 'Style' }])
 
+const priceFor = (key) => gp.catalogByKey.value[key]?.price ?? 0
+
+// Return the newest never-placed copy, so older ones stay put.
+async function refundOne(group) {
+  const id = group.refundableIds[group.refundableIds.length - 1]
+  if (!id) return
+  if (pendingKey.value === group.key) reset()
+  returning.value = group.key
+  await gp.refund(id)
+  returning.value = null
+}
+
 const ownedKeys = computed(() => new Set(gp.items.value.map((i) => i.itemKey)))
 
 const shopEntries = computed(() => gp.catalog.value.map((entry) => ({
@@ -359,6 +402,7 @@ const shopEntries = computed(() => gp.catalog.value.map((entry) => ({
   unlock: unlockStatus(entry, gp.state.value),
   giftText: giftLabel(entry.giftOn),
   owned: ownedKeys.value.has(entry.key),
+  isNew: isNewItem(entry),
 })))
 
 async function buy(key) {
@@ -402,7 +446,16 @@ async function buy(key) {
   @apply border-ink ring-1 ring-ink bg-white;
 }
 .tray-card {
-  @apply relative shrink-0 w-24 flex flex-col items-center gap-1 rounded-lg border bg-white/60 px-2 pt-2 pb-1.5 transition-colors;
+  @apply relative w-full flex flex-col items-center gap-1 rounded-lg border bg-white/60 px-2 pt-2 pb-1.5 transition-colors;
+}
+.return-btn {
+  @apply rounded-lg border border-line px-1 py-1 font-mono text-[11px] uppercase text-stone-600 tabular-nums
+    hover:border-ink hover:text-ink transition-colors disabled:opacity-60;
+  letter-spacing: 0.04em;
+}
+.new-tag {
+  @apply absolute top-1.5 right-1.5 border border-gold-deep px-1 font-mono text-[10px] uppercase leading-4 text-gold-deep;
+  letter-spacing: 0.06em;
 }
 .shop-card {
   @apply flex flex-col gap-1.5 rounded-lg border border-line bg-white/60 p-2.5;

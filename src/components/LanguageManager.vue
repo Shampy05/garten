@@ -229,7 +229,7 @@
   <ConfirmDialog
     :visible="showDeleteConfirm"
     title="Delete language?"
-    :message="`This will permanently remove ${deleteTarget?.name} and all its logged sessions. This cannot be undone.`"
+    :message="deleteMessage"
     confirm-label="Delete"
     danger
     @confirm="executeDelete"
@@ -242,6 +242,7 @@ import { ref, computed } from 'vue'
 import { Sprout, Plus, Download, X, Check } from 'lucide-vue-next'
 import LanguageAutocomplete from './LanguageAutocomplete.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import { useGardenPlots } from '../composables/useGardenPlots.js'
 import { ACTIVITY_TYPES } from '../lib/types.js'
 import { PALETTE } from '../lib/color.js'
 import { LEVELS, hoursForLevel, levelForHours, NATIVE_LANGUAGES } from '../lib/proficiency.js'
@@ -293,11 +294,26 @@ const { nameFor: displayNameFor } = useLanguageLookup(() => props.languages)
 
 const deleteTarget = ref(null)
 const showDeleteConfirm = ref(false)
+// Seeds this language's sessions earned, which deleting it takes back
+// (null = unknown, e.g. the seeds economy isn't set up).
+const deleteSeeds = ref(null)
+const gardenPlots = useGardenPlots()
 
-function confirmDeleteLanguage(lang) {
+async function confirmDeleteLanguage(lang) {
   deleteTarget.value = lang
+  deleteSeeds.value = null
   showDeleteConfirm.value = true
+  const n = await gardenPlots.seedsFromLanguage(lang.id)
+  if (deleteTarget.value?.id === lang.id) deleteSeeds.value = n
 }
+
+const deleteMessage = computed(() => {
+  const name = deleteTarget.value?.name
+  const seeds = deleteSeeds.value > 0
+    ? ` This also removes the ${deleteSeeds.value} seed${deleteSeeds.value === 1 ? '' : 's'} its sessions earned.`
+    : ''
+  return `This will permanently remove ${name} and all its logged sessions.${seeds} This cannot be undone.`
+})
 
 function updateColor(lang, newColor) {
   emit('update-language', { id: lang.id, color: newColor })
