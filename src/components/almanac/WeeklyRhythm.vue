@@ -37,17 +37,6 @@
           </g>
 
           <g v-for="(d, i) in days" :key="d.label">
-            <!-- Today's column gets a soft wash -->
-            <rect
-              v-if="i === todayIdx"
-              :x="cx(i) - colW / 2 + 2"
-              :y="TOP - 8"
-              :width="colW - 4"
-              :height="BASE - TOP + 30"
-              rx="10"
-              fill="#1f3d2b"
-              opacity="0.05"
-            />
             <!-- Stacked by language, busiest language at the soil -->
             <g v-if="d.avg > 0" :clip-path="`url(#rb-${uid}-${i})`" class="bar" :style="{ animationDelay: `${i * 55}ms` }">
               <rect
@@ -61,7 +50,6 @@
                 :opacity="hover != null && hover !== i ? 0.45 : 1"
               />
             </g>
-            <circle v-else :cx="cx(i)" :cy="BASE - 3" r="2.5" fill="#a39a8a" />
 
             <!-- Selective value labels: the peak, and whatever you hover -->
             <text
@@ -204,7 +192,13 @@ const quiet = computed(() => {
   const idx = days.value.findIndex((d) => d.occurrences >= 2 && d.activeDays === 0)
   return idx >= 0 ? idx : null
 })
-const todayIdx = computed(() => (new Date().getDay() + 6) % 7)
+// Bold today's label only when the selected period includes today.
+const todayIdx = computed(() => {
+  const now = new Date()
+  const today = localDateStr(now)
+  if (today < props.start || today > props.end) return null
+  return (now.getDay() + 6) % 7
+})
 
 const legend = computed(() => {
   const seen = new Set()

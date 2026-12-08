@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { suggestQuickLogs } from './quickLogs.js'
+import { suggestQuickLogs, mergeQuickLogs, isSameLog, MAX_PINS } from './quickLogs.js'
 
 const TODAY = '2026-07-03'
 const daysBefore = (n) => {
@@ -117,5 +117,23 @@ describe('suggestQuickLogs', () => {
     const out = suggestQuickLogs([entry('fr', 'reading', '2026-07-03')])
     expect(out).toHaveLength(1)
     expect(out[0].languageId).toBe('fr')
+  })
+})
+
+describe('mergeQuickLogs', () => {
+  const log = (languageId, type, minutes = 20) => ({ languageId, type, hours: 0, minutes })
+
+  it('puts pins first and drops suggestions for the same activity', () => {
+    const out = mergeQuickLogs([log('de', 'listening')], [log('de', 'listening', 45), log('de', 'reading')])
+    expect(out).toEqual([{ ...log('de', 'listening'), pinned: true }, log('de', 'reading')])
+  })
+
+  it('shows only pins once every slot is pinned', () => {
+    const pins = Array.from({ length: MAX_PINS }, (_, i) => log('de', `t${i}`))
+    expect(mergeQuickLogs(pins, [log('fr', 'reading')])).toHaveLength(MAX_PINS)
+  })
+
+  it('treats a different duration as a different log', () => {
+    expect(isSameLog(log('de', 'reading', 20), log('de', 'reading', 30))).toBe(false)
   })
 })

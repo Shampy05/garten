@@ -285,7 +285,7 @@
             x="0"
             y="14"
             text-anchor="middle"
-            font-family="Inter, system-ui, sans-serif"
+            font-family="Archivo, system-ui, sans-serif"
             font-size="11"
             font-weight="600"
             fill="#f6f0e6"
@@ -610,7 +610,7 @@ const hoveredStyle = computed(() => ({
   // Arabic on Windows, Noto Sans Arabic on Linux). Without these, the
   // browser silently substitutes Latin glyphs for Arabic codepoints and
   // the tooltip renders garbage.
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Geeza Pro", "SF Arabic", "Segoe UI Arabic", "Noto Sans Arabic", system-ui, sans-serif',
+  fontFamily: 'Archivo, -apple-system, BlinkMacSystemFont, "Segoe UI", "Geeza Pro", "SF Arabic", "Segoe UI Arabic", "Noto Sans Arabic", system-ui, sans-serif',
   maxWidth: '320px',
   overflow: 'hidden',
   textOverflow: 'ellipsis',

@@ -90,3 +90,26 @@ export function suggestQuickLogs(entries = [], { today = new Date().toISOString(
 
   return out.slice(0, MAX_SUGGESTIONS)
 }
+
+// -- pinned quick logs -------------------------------------------------------
+// A pin is a session the learner chose to keep one tap away:
+// { languageId, type, hours, minutes }. Stored per device.
+
+export const MAX_PINS = 3
+
+const durationOf = (c) => (c.hours || 0) * 60 + (c.minutes || 0)
+
+export function isSameLog(a, b) {
+  return a.languageId === b.languageId && a.type === b.type && durationOf(a) === durationOf(b)
+}
+
+// Pins first, then suggestions for other (language, activity) pairs, filling
+// up to MAX_SUGGESTIONS chips in total.
+export function mergeQuickLogs(pins = [], suggestions = []) {
+  const taken = new Set(pins.map((p) => `${p.languageId}::${p.type}`))
+  const rest = suggestions.filter((s) => !taken.has(`${s.languageId}::${s.type}`))
+  return [
+    ...pins.map((p) => ({ ...p, pinned: true })),
+    ...rest.slice(0, Math.max(0, MAX_SUGGESTIONS - pins.length)),
+  ]
+}

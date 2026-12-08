@@ -67,7 +67,7 @@
       :x="x"
       :y="groundY + 20"
       text-anchor="middle"
-      font-family="Inter, system-ui, sans-serif"
+      font-family="Archivo, system-ui, sans-serif"
       font-size="11"
       font-weight="600"
       fill="#3d5244"

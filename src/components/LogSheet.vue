@@ -27,22 +27,34 @@
         </div>
 
         <div class="overflow-y-auto overscroll-contain px-5 pb-4 flex-1">
-          <!-- Plant again: one tap logs a recent combo and closes -->
-          <div v-if="suggestions.length" class="mb-5">
-            <p class="sheet-label">Again</p>
+          <!-- Quick log: one tap logs a pinned or recent session and closes -->
+          <div v-if="quickLogs.length" class="mb-5">
+            <p class="sheet-label">Quick log</p>
             <div class="flex gap-2 overflow-x-auto pb-1 -mx-5 px-5 sheet-noscroll">
-              <button
-                v-for="(s, i) in suggestions"
-                :key="`${s.languageId}-${s.type}-${i}`"
-                class="again-chip"
-                @click="quickLog(s)"
-                :aria-label="`Log another ${nameFor(s.languageId)} ${s.type} session, ${fmt(s.hours * 60 + s.minutes)}`"
-              >
-                <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: colorFor(s.languageId) }"></span>
-                <span class="font-semibold text-ink" style="unicode-bidi: plaintext">{{ nameFor(s.languageId) }}</span>
-                <span class="text-muted capitalize">{{ s.type }} · {{ fmt(s.hours * 60 + s.minutes) }}</span>
-                <RotateCcw :size="12" class="text-muted shrink-0" />
-              </button>
+              <div v-for="s in quickLogs" :key="`${s.languageId}-${s.type}-${durationOf(s)}`" class="again-chip">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1.5 py-2 pl-3"
+                  :class="s.pinned ? 'pr-1' : 'pr-2.5'"
+                  @click="quickLog(s)"
+                  :aria-label="`Log ${nameFor(s.languageId)} ${s.type}, ${fmt(durationOf(s))}`"
+                >
+                  <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: colorFor(s.languageId) }"></span>
+                  <span class="font-semibold text-ink" style="unicode-bidi: plaintext">{{ nameFor(s.languageId) }}</span>
+                  <span class="text-muted capitalize">{{ s.type }} · {{ fmt(durationOf(s)) }}</span>
+                  <RotateCcw v-if="!s.pinned" :size="12" class="text-muted shrink-0" />
+                </button>
+                <button
+                  v-if="s.pinned"
+                  type="button"
+                  class="self-stretch inline-flex items-center pl-1.5 pr-3 text-ink hover:text-official"
+                  title="Unpin"
+                  :aria-label="`Unpin ${nameFor(s.languageId)} ${s.type}, ${fmt(durationOf(s))}`"
+                  @click="unpin(s)"
+                >
+                  <Pin :size="12" fill="currentColor" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -160,6 +172,22 @@
             </button>
           </div>
 
+          <!-- Pin the language, activity and time picked above -->
+          <div v-if="form.languageId && form.type" class="-mt-2 mb-5">
+            <button
+              v-if="currentPin"
+              type="button"
+              class="pin-toggle"
+              @click="unpin(currentPin)"
+            >
+              <PinOff :size="14" /> Unpin this quick log
+            </button>
+            <button v-else-if="visiblePins.length < MAX_PINS" type="button" class="pin-toggle" @click="pin(currentLog)">
+              <Pin :size="14" /> Pin as quick log
+            </button>
+            <p v-else class="text-xs text-muted">{{ MAX_PINS }} quick logs pinned. Unpin one to add another.</p>
+          </div>
+
           <!-- When -->
           <p class="sheet-label">When</p>
           <div class="seg mb-4">
@@ -207,16 +235,17 @@
 <script setup>
 // The log flow, as a floating sheet opened from the Log button. One screen
 // instead of a stepper: language and activity are pre-filled from your last
-// session, time is a dial with presets, and "Again" chips log a recent combo
-// in one tap. Emits the same `add-entry` / `quick-add` payloads LogForm did,
+// session, time is a dial with presets, and quick-log chips (pinned, then
+// recent) log a session in one tap. Emits the same `add-entry` / `quick-add` payloads LogForm did,
 // so App.vue's add path (milestones, seeds, book progress, undo) is unchanged.
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import {
   X, RotateCcw, Minus, Plus, Sprout, CalendarDays, PenLine, BookOpen,
-  Layers, BookMarked, Headphones, MessageCircle, Volume2,
+  Layers, BookMarked, Headphones, MessageCircle, Volume2, Pin, PinOff,
 } from 'lucide-vue-next'
 import { useLanguageLookup } from '../composables/useLanguageLookup.js'
-import { suggestQuickLogs } from '../lib/quickLogs.js'
+import { suggestQuickLogs, mergeQuickLogs, isSameLog, MAX_PINS } from '../lib/quickLogs.js'
+import { usePinnedLogs } from '../composables/usePinnedLogs.js'
 import { codeForName } from '../lib/bookLanguages.js'
 import { bookLanguageCode } from '../lib/bookStats.js'
 import { localDateStr } from '../lib/date.js'
@@ -355,14 +384,22 @@ function fmt(mins) {
   return `${m}m`
 }
 
-const suggestions = computed(() => {
-  const tracked = new Set(props.languages.map((l) => l.id))
-  return suggestQuickLogs(props.entries).filter((s) => {
-    if (!tracked.has(s.languageId)) return false
-    const lang = languageFor(s.languageId)
-    return lang && Array.isArray(lang.types) && lang.types.includes(s.type) && (s.hours > 0 || s.minutes > 0)
-  })
-})
+const { pins, pin, unpin } = usePinnedLogs()
+const durationOf = (c) => (c.hours || 0) * 60 + (c.minutes || 0)
+
+// Only offer logs that still match a tracked language and one of its activities.
+const isLoggable = (c) => !!languageFor(c.languageId)?.types?.includes(c.type) && durationOf(c) > 0
+
+const visiblePins = computed(() => pins.value.filter(isLoggable))
+const quickLogs = computed(() => mergeQuickLogs(visiblePins.value, suggestQuickLogs(props.entries).filter(isLoggable)))
+
+const currentLog = computed(() => ({
+  languageId: form.value.languageId,
+  type: form.value.type,
+  hours: Math.floor(form.value.minutes / 60),
+  minutes: form.value.minutes % 60,
+}))
+const currentPin = computed(() => visiblePins.value.find((p) => isSameLog(p, currentLog.value)))
 
 const canSubmit = computed(() => !!(form.value.languageId && form.value.type && form.value.minutes > 0 && form.value.date))
 const submitLabel = computed(() => {
@@ -437,8 +474,11 @@ function quickLog(combo) {
   display: none;
 }
 .again-chip {
-  @apply shrink-0 inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 pl-3 pr-2.5 py-2 text-[13px]
-    transition-colors hover:border-ink active:scale-[0.98];
+  @apply shrink-0 inline-flex items-center rounded-full border border-line bg-white/70 text-[13px]
+    transition-colors hover:border-ink;
+}
+.pin-toggle {
+  @apply text-sm text-muted hover:text-ink inline-flex items-center gap-1.5;
 }
 .lang-chip {
   @apply inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-3.5 py-2 text-sm font-semibold text-ink
