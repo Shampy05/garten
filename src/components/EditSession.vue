@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-24 px-4">
+    <div v-if="visible" class="fixed inset-0 z-50 flex items-start justify-center pt-[max(3rem,calc(env(safe-area-inset-top)_+_0.75rem))] sm:pt-24 px-4">
       <div class="absolute inset-0 bg-ink/40 animate-fade-up" @click="$emit('close')"></div>
       <div class="relative gp-card shadow-hero w-full max-w-md z-10 p-5 space-y-4 animate-grow-in">
         <h2 class="gp-title text-lg text-stone-900">Edit Session</h2>

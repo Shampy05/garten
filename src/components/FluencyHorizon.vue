@@ -16,8 +16,9 @@
       <button
         @click="$emit('manage')"
         class="text-xs text-stone-400 hover:text-garden-600 transition-colors"
+        title="Set a starting level for each language"
       >
-        Set starting point
+        Untracked hours
       </button>
     </div>
 
@@ -75,10 +76,42 @@
               {{ row.momentumLabel }} vs last month
             </span>
           </div>
-          <span class="text-[10px] text-stone-300 whitespace-nowrap tabular-nums">
+          <button
+            type="button"
+            class="text-[10px] text-stone-400 whitespace-nowrap tabular-nums underline decoration-dotted decoration-line underline-offset-[3px] hover:text-ink hover:decoration-ink"
+            :title="`Add hours of ${row.name} you didn't log here`"
+            :aria-expanded="addingId === row.id"
+            @click="toggleAdd(row)"
+          >
             {{ row.totalHours }} / {{ row.goal }}h
-          </span>
+          </button>
         </div>
+
+        <!-- Catch up on time you didn't log: it joins this language's
+             untracked hours (the pale part of the bar). -->
+        <form
+          v-if="addingId === row.id"
+          class="flex items-center gap-2 mt-2 text-xs text-muted"
+          @submit.prevent="saveHours(row)"
+        >
+          <label :for="`untracked-${row.id}`" class="whitespace-nowrap">Add untracked</label>
+          <input
+            :id="`untracked-${row.id}`"
+            ref="hoursInput"
+            v-model="hoursDraft"
+            type="text"
+            inputmode="decimal"
+            enterkeyhint="done"
+            autocomplete="off"
+            placeholder="0"
+            class="w-14 border-b border-ink bg-transparent text-ink text-right text-[16px] sm:text-xs leading-none px-0.5 focus:outline-none tabular-nums"
+            @keydown.esc.prevent="addingId = null"
+          />
+          <span>h</span>
+          <button type="submit" class="font-semibold text-garden-700 hover:text-ink">Add</button>
+          <button type="button" class="hover:text-ink" @click="addingId = null">Cancel</button>
+          <span class="ml-auto whitespace-nowrap tabular-nums text-stone-400">{{ fmtHours(row.priorHours) }}h untracked so far</span>
+        </form>
       </div>
     </div>
 
@@ -95,14 +128,16 @@
       based on FSI language-difficulty research<template v-if="nativeLanguage">, adjusted
       for how close {{ nativeLanguage }} is to each language</template>. Ticks mark the A2, B1
       and B2 milestones. Past proficiency the horizon extends to a mastery (~C2) target.
-      Forecasts weight your recent sessions more heavily and flag whether your pace is
-      rising or falling versus the previous month.
+      Forecasts weight your recent sessions more heavily and only name a season (or a
+      year, when it's far off). They step aside when the last four weeks have too little
+      logged to go on. Time you didn't log here can be added as untracked hours: tap a
+      language's hours.
     </p>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { Info } from 'lucide-vue-next'
 import { localDateStr, daysBetween } from '../lib/date.js'
 import {
@@ -113,6 +148,9 @@ import {
   paceMomentum,
   PACE_WINDOW_DAYS,
   LEVELS,
+  forecastLabel,
+  paceIsSteady,
+  parseHoursInput,
 } from '../lib/proficiency.js'
 
 const props = defineProps({
@@ -121,11 +159,11 @@ const props = defineProps({
   nativeLanguage: { type: String, default: null },
 })
 
-defineEmits(['manage'])
+const emit = defineEmits(['manage', 'update-language'])
 
-// Don't extrapolate a forecast from a trickle, and never print an absurd ETA.
+// Don't extrapolate a forecast from a trickle (absurdly far ETAs are cut off
+// by forecastLabel).
 const MIN_PACE_HOURS_PER_WEEK = 0.5
-const MAX_FORECAST_MONTHS = 120 // 10 years
 
 const showAll = ref(false)
 const showInfo = ref(false)
@@ -159,12 +197,27 @@ function recentMinutes(minutesByAge) {
   return sum
 }
 
-// A bare duration phrase, or null when there's nothing sensible to show.
-function fmtForecast(months) {
-  if (months == null || months > MAX_FORECAST_MONTHS) return null
-  if (months < 1) return 'under a month'
-  if (months < 18) return `~${Math.round(months)} months`
-  return `~${(months / 12).toFixed(1)} years`
+const fmtHours = (h) => (h > 0 && h < 100 ? (Math.round(h * 10) / 10) : Math.round(h))
+
+// Inline "Add untracked" under a row. Adds to prior_hours (never below 0);
+// the bar's pale segment grows, logged hours and the plots are untouched.
+const addingId = ref(null)
+const hoursDraft = ref('')
+const hoursInput = ref(null)
+const toggleAdd = async (row) => {
+  if (addingId.value === row.id) { addingId.value = null; return }
+  addingId.value = row.id
+  hoursDraft.value = ''
+  await nextTick()
+  const el = Array.isArray(hoursInput.value) ? hoursInput.value[0] : hoursInput.value
+  el?.focus()
+}
+const saveHours = (row) => {
+  const h = parseHoursInput(hoursDraft.value)
+  if (h == null) return
+  addingId.value = null
+  const next = Math.max(0, Math.round((row.priorHours + h) * 100) / 100)
+  if (next !== row.priorHours) emit('update-language', { id: row.id, prior_hours: next })
 }
 
 const rows = computed(() => {
@@ -205,16 +258,20 @@ const rows = computed(() => {
       const weeklyPace = weightedWeeklyPace(minutesByAge)
       const remaining = Math.max(goal - totalHours, 0)
 
+      // A date only when the recent pace is worth extrapolating; otherwise
+      // the hours left, which a few unlogged sessions can't swing.
+      const steady = paceIsSteady(minutesByAge)
       let statusLabel
       if (phase === 'maintaining') {
         statusLabel = 'Mastery reached — maintaining'
       } else {
-        const dest = phase === 'mastery' ? 'to mastery' : 'to go'
-        const forecast =
-          weeklyPace >= MIN_PACE_HOURS_PER_WEEK
-            ? fmtForecast(forecastMonths(remaining, weeklyPace))
+        const when =
+          steady && weeklyPace >= MIN_PACE_HOURS_PER_WEEK
+            ? forecastLabel(forecastMonths(remaining, weeklyPace))
             : null
-        statusLabel = forecast ? `${forecast} ${dest}` : `${Math.round(remaining)}h ${dest}`
+        statusLabel = when
+          ? `${phase === 'mastery' ? 'Mastery' : 'Proficient'} ${when}`
+          : `${Math.round(remaining)}h ${phase === 'mastery' ? 'to mastery' : 'to go'}`
       }
 
       // Badge acknowledging milestones already cleared.
@@ -224,7 +281,7 @@ const rows = computed(() => {
       // and not once a learner is just maintaining.
       let momentumLabel = null
       let momentumDir = null
-      if (phase !== 'maintaining') {
+      if (phase !== 'maintaining' && steady) {
         const m = paceMomentum(minutesByAge)
         if (m != null && Math.abs(m) >= 0.1) {
           const mPct = Math.round(m * 100)
@@ -245,6 +302,7 @@ const rows = computed(() => {
         badge,
         phase,
         totalHours: totalHours.toFixed(totalHours > 0 && totalHours < 100 ? 1 : 0),
+        priorHours,
         priorPct,
         loggedPct,
         reached: phase === 'maintaining',

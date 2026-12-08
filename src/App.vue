@@ -34,7 +34,7 @@
     <template v-else>
       <!-- Cover band: the booklet's forest-green cover — gold mark, seed
            balance, account menu, and the four top-level sections as tabs. -->
-      <header class="bg-cover text-[#efe6cf]">
+      <header class="bg-cover text-[#efe6cf] pt-[env(safe-area-inset-top)]">
         <div class="max-w-6xl mx-auto px-4 pt-4">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -294,7 +294,8 @@
             />
           </div>
           <div class="w-full lg:w-72 flex-shrink-0 border-t border-ink pt-2 lg:border-t-0 lg:pt-0">
-            <LanguageBloom :entries="periodAllEntries" :languages="data.languages" :period-label="periodLabel" />
+            <!-- PROTOTYPE: `?jar` swaps the bloom's flower for the sand jar. -->
+            <LanguageBloom :entries="periodAllEntries" :languages="data.languages" :period-label="periodLabel" :jar="jarPreview" :weekly-goal="weeklyGoal" :range="heroPeriodRange" />
           </div>
         </div>
       </section>
@@ -336,8 +337,9 @@
           />
           <ActivityBreakdown
             v-else-if="analyticsTab === 'activity'"
-            :entries="filteredEntries"
+            :entries="heroPeriodEntries"
             :languages="data.languages"
+            :period-label="periodLabel"
           />
           <FluencyHorizon
             v-else
@@ -345,6 +347,7 @@
             :languages="data.languages"
             :native-language="nativeLanguage"
             @manage="showLangManager = true"
+            @update-language="updateLanguage"
           />
         </div>
       </div>
@@ -827,6 +830,9 @@ const periodLabel = computed(() => {
   if (viewMode.value === 'quarter') return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`
   return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 })
+
+// PROTOTYPE: open the app with `?jar` to see Top languages as a sand jar.
+const jarPreview = new URLSearchParams(location.search).has('jar')
 
 // Every language in the period (ignores the FilterBar), for Top languages.
 const periodAllEntries = computed(() => {

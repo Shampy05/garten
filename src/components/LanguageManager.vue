@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-24 px-4">
+    <div v-if="visible" class="fixed inset-0 z-50 flex items-start justify-center pt-[max(3rem,calc(env(safe-area-inset-top)_+_0.75rem))] sm:pt-24 px-4">
       <div class="absolute inset-0 bg-ink/40" @click="$emit('close')"></div>
 
       <div class="relative gp-card shadow-hero w-full max-w-md max-h-[70vh] overflow-y-auto z-10 animate-grow-in">
@@ -167,7 +167,7 @@
               </div>
 
               <div class="mt-3 pt-3 border-t border-dashed" :style="{ borderColor: lang.color + '20' }">
-                <div class="text-[10px] text-stone-400 mb-1.5 font-semibold uppercase tracking-widest">Starting Point</div>
+                <div class="text-[10px] text-stone-400 mb-1.5 font-semibold uppercase tracking-widest">Untracked hours</div>
                 <div class="flex items-center gap-2">
                   <select
                     :value="startLevel(lang)"
@@ -177,11 +177,13 @@
                     <option v-for="level in LEVELS" :key="level.key" :value="level.key">{{ level.label }}</option>
                   </select>
                   <span class="text-[10px] text-stone-400 whitespace-nowrap">
-                    {{ Math.round(Number(lang.prior_hours) || 0) }}h credited
+                    {{ Math.round(Number(lang.prior_hours) || 0) }}h untracked
                   </span>
                 </div>
                 <p class="text-[10px] text-stone-300 mt-1.5 leading-relaxed">
-                  Roughly where you were before tracking — counts toward your fluency horizon.
+                  Time you put in outside Garten: before you started, or sessions you
+                  didn't log. Pick a level to set it, or add hours from a language's
+                  row in the Horizon tab. Counts toward your fluency horizon only.
                 </p>
               </div>
             </div>

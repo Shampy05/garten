@@ -11,40 +11,47 @@
         ref="plotView"
         :scene="scene"
         :water-nonce="stampNonce"
-        :aria-label="current ? `${nameFor(current)} garden plot, ${stageLabel}.${visitorsLabel}` : 'Empty garden plot'"
+        :aria-label="current ? `${nameFor(current)} garden plot, ${stageLabel}.${growthLine ? ` ${growthLine}.` : ''}${visitorsLabel}` : 'Empty garden plot'"
       />
 
       <!-- Name plate -->
-      <div v-if="current" class="plot-hud absolute top-2 left-2 max-w-[calc(100%-4.5rem)] flex items-center gap-2 px-2 py-1">
+      <div v-if="current" class="plot-hud absolute top-2 left-2 max-w-[calc(100%-7rem)] flex items-center gap-2 px-2 py-1">
         <span class="w-2.5 h-2.5 shrink-0" :style="{ backgroundColor: current.color }" aria-hidden="true"></span>
         <h2 class="font-display font-extrabold text-[15px] leading-5 truncate" style="unicode-bidi: plaintext">{{ nameFor(current) }}</h2>
         <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-gold-soft shrink-0">{{ stageName }}</span>
       </div>
       <p v-else class="plot-hud absolute top-2 left-2 right-2 px-2 py-1 text-sm">Add a language to plant your first plot.</p>
 
-      <button
-        @click="$emit('collapse')"
-        class="plot-hud plot-hud-btn absolute top-2 right-2 w-8 h-8"
-        title="Hide garden"
-        aria-label="Hide garden"
-      >
-        <ChevronUp :size="16" />
-      </button>
-
-      <!-- Growth line: re-presses when a session waters this plot -->
-      <p
-        v-if="current && growthLine"
-        :key="stampNonce"
-        class="plot-hud absolute bottom-2 left-2 max-w-[calc(100%-9rem)] px-2 py-1 text-[12px] leading-4 truncate tabular-nums"
-        :class="{ 'animate-stamp': stampNonce > 0 }"
-      >
-        {{ growthLine }}
-      </p>
-
-      <div class="absolute bottom-2 right-2 flex gap-1.5">
+      <!-- Top-right: the sky is empty there, so the secondary controls live
+           here and the ground row stays clear for the plant and book stack. -->
+      <div class="absolute top-2 right-2 flex gap-1.5">
         <button @click="downloadPortrait" class="plot-hud plot-hud-btn w-8 h-8" title="Download plot portrait" aria-label="Download plot portrait">
           <Download :size="15" />
         </button>
+        <button
+          @click="$emit('collapse')"
+          class="plot-hud plot-hud-btn w-8 h-8"
+          title="Hide garden"
+          aria-label="Hide garden"
+        >
+          <ChevronUp :size="16" />
+        </button>
+      </div>
+
+      <!-- Growth line: re-presses when a session waters this plot. Shows one
+           fact (hours to the next stage, else when it was last watered); the
+           full line is in the title. -->
+      <p
+        v-if="current && growthLine"
+        :key="stampNonce"
+        class="plot-hud absolute bottom-2 left-2 max-w-[calc(100%-10rem)] px-2 py-1 text-[12px] leading-4 truncate tabular-nums"
+        :class="{ 'animate-stamp': stampNonce > 0 }"
+        :title="growthLine"
+      >
+        {{ growthShort }}
+      </p>
+
+      <div class="absolute bottom-2 right-2 flex gap-1.5">
         <button
           v-if="current"
           @click="$emit('arrange', current.id)"
@@ -197,6 +204,9 @@ const growthLine = computed(() => {
     : `watered ${d}d ago`)
   return parts.join(' · ')
 })
+// The plate on the plot: the first part only. The plant's look (thirsty,
+// the snail) already says how long it has rested.
+const growthShort = computed(() => growthLine.value.split(' · ')[0])
 
 // Water the plot (watering-can animation + the growth plate re-presses).
 // App calls water(languageId) right after a session is logged; it jumps to

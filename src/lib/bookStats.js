@@ -120,3 +120,16 @@ export function finishedCountFromCodes(counts = [], languages = []) {
   }
   return out
 }
+
+// What the Reading card's page counter accepts when you correct it: a page
+// ("140", "p. 140") or how far through you are ("60%", as an e-reader shows
+// it). Clamped to the book; null when it isn't a number or a percentage has
+// no page count to apply to.
+export function parsePageInput(text, total = 0) {
+  const m = String(text ?? '').trim().match(/^(?:p\.?\s*)?(\d+(?:[.,]\d+)?)\s*(%?)$/i)
+  if (!m) return null
+  const n = Number(m[1].replace(',', '.'))
+  const max = Number(total) > 0 ? Number(total) : Infinity
+  if (m[2]) return Number.isFinite(max) ? Math.min(max, Math.round((n / 100) * max)) : null
+  return Math.min(max, Math.round(n))
+}

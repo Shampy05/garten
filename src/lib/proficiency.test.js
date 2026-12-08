@@ -13,6 +13,9 @@ import {
   LEVELS,
   PACE_WINDOW_DAYS,
   DEFAULT_TARGET_HOURS,
+  forecastLabel,
+  paceIsSteady,
+  parseHoursInput,
 } from './proficiency.js'
 
 const fractionOf = (key) => LEVELS.find((l) => l.key === key).fraction
@@ -185,5 +188,72 @@ describe('paceMomentum', () => {
     d[5] = 50
     d[35] = 100
     expect(paceMomentum(d)).toBeCloseTo(-0.5, 6)
+  })
+})
+
+describe('forecastLabel', () => {
+  const now = new Date(2026, 11, 8) // 8 Dec 2026
+
+  it('names a season and year when the date is near', () => {
+    expect(forecastLabel(4, now)).toBe('around spring 2027') // ~Apr 2027
+    expect(forecastLabel(8, now)).toBe('around summer 2027') // ~Aug 2027
+    expect(forecastLabel(11, now)).toBe('around autumn 2027') // ~Nov 2027
+  })
+
+  it('gives winter both of its years', () => {
+    expect(forecastLabel(0.5, now)).toBe('around winter 2026–27') // late Dec 2026
+    expect(forecastLabel(13, now)).toBe('around winter 2027–28') // ~Jan 2028
+  })
+
+  it('names only the year once it is past three years out', () => {
+    expect(forecastLabel(40, now)).toBe('around 2030')
+  })
+
+  it('is null when there is nothing sensible to say', () => {
+    expect(forecastLabel(null, now)).toBeNull()
+    expect(forecastLabel(121, now)).toBeNull()
+  })
+})
+
+describe('paceIsSteady', () => {
+  const days = (ages, mins = 30) => {
+    const a = new Array(PACE_WINDOW_DAYS).fill(0)
+    for (const age of ages) a[age] = mins
+    return a
+  }
+
+  it('trusts a pace with regular recent sessions', () => {
+    expect(paceIsSteady(days([1, 5, 9, 13, 20]))).toBe(true)
+  })
+
+  it('distrusts a pace built on a handful of sessions', () => {
+    expect(paceIsSteady(days([1, 2, 3]))).toBe(false)
+  })
+
+  it('distrusts a pace after a two-week gap in logging', () => {
+    expect(paceIsSteady(days([15, 17, 19, 21, 23, 25]))).toBe(false)
+  })
+
+  it('is false with nothing logged', () => {
+    expect(paceIsSteady([])).toBe(false)
+  })
+})
+
+describe('parseHoursInput', () => {
+  it('reads hours, decimals and minutes', () => {
+    expect(parseHoursInput('5')).toBe(5)
+    expect(parseHoursInput('1.5h')).toBe(1.5)
+    expect(parseHoursInput('2,5')).toBe(2.5)
+    expect(parseHoursInput('90m')).toBe(1.5)
+    expect(parseHoursInput(' 45 min ')).toBe(0.75)
+  })
+  it('takes a minus sign as a correction', () => {
+    expect(parseHoursInput('-2')).toBe(-2)
+    expect(parseHoursInput('+3')).toBe(3)
+  })
+  it('rejects nonsense and zero', () => {
+    expect(parseHoursInput('')).toBeNull()
+    expect(parseHoursInput('abc')).toBeNull()
+    expect(parseHoursInput('0')).toBeNull()
   })
 })

@@ -26,9 +26,38 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline justify-between gap-2">
             <p class="text-sm font-medium text-ink truncate" style="unicode-bidi: plaintext">{{ b.book.title }}</p>
-            <span class="font-mono text-[11px] text-muted tabular-nums flex-shrink-0">
+            <!-- Tap the counter to correct it (pages read away from the app):
+                 a page or a percentage, Enter/blur saves, Esc cancels. -->
+            <form
+              v-if="editingId === b.book.id"
+              class="font-mono text-[11px] text-muted tabular-nums flex-shrink-0 inline-flex items-baseline gap-1"
+              @submit.prevent="savePage(b)"
+            >
+              <label :for="`page-${b.book.id}`">p.</label>
+              <input
+                :id="`page-${b.book.id}`"
+                ref="pageInput"
+                v-model="draft"
+                type="text"
+                enterkeyhint="done"
+                autocomplete="off"
+                :placeholder="b.total ? 'or %' : ''"
+                :aria-label="`Current page in ${b.book.title}${b.total ? ', or a percentage' : ''}`"
+                class="w-12 border-b border-ink bg-transparent text-ink text-right text-[16px] sm:text-[11px] leading-none px-0.5 focus:outline-none"
+                @blur="savePage(b)"
+                @keydown.esc.prevent="editingId = null"
+              />
+              <template v-if="b.total">/ {{ b.total }}</template>
+            </form>
+            <button
+              v-else
+              type="button"
+              class="font-mono text-[11px] text-muted tabular-nums flex-shrink-0 underline decoration-dotted decoration-line underline-offset-[3px] hover:text-ink hover:decoration-ink"
+              :title="`Update your page in ${b.book.title}`"
+              @click="editPage(b)"
+            >
               p. {{ b.page }}<template v-if="b.total"> / {{ b.total }}</template>
-            </span>
+            </button>
           </div>
 
           <div v-if="b.total" class="h-1 bg-stone-200 mt-1 overflow-hidden" aria-hidden="true">
@@ -75,26 +104,26 @@
 </template>
 
 <script setup>
-// Pages move when you log a reading session with the book (LogSheet), so
-// this card has no page input of its own. What it adds is what a book
-// tracker can't: new words met per page (falling as your reading gets
+// Pages move when you log a reading session with the book (LogSheet); the
+// page counter is also tappable to catch up on reading you didn't log (no
+// study time is added). Beyond that the card adds what a book tracker can't: new words met per page (falling as your reading gets
 // easier), a review of the words this book gave you, and quick capture.
-import { computed, ref } from 'vue'
+import { computed, ref, nextTick } from 'vue'
 import { BookOpen } from 'lucide-vue-next'
 import { useBooks } from '../../composables/useBooks.js'
 import { useVocab } from '../../composables/useVocab.js'
 import {
-  currentBooks, languageForBook, easeLine, dueWordIdsFromBook,
+  currentBooks, languageForBook, easeLine, dueWordIdsFromBook, parsePageInput,
 } from '../../lib/bookStats.js'
 
 const props = defineProps({
   languages: { type: Array, default: () => [] },
 })
-defineEmits(['start-book', 'review', 'add-word', 'scan-page', 'finish', 'set-aside'])
+const emit = defineEmits(['start-book', 'review', 'add-word', 'scan-page', 'finish', 'set-aside'])
 
 const EASE_HINT = 'Words you added from this book, per page read. It falls as reading gets easier.'
 
-const { savedBooks, readingProgress } = useBooks()
+const { savedBooks, readingProgress, updateRecord } = useBooks()
 const { words } = useVocab()
 
 // Most recently updated first; past VISIBLE_BOOKS the rest wait behind
@@ -121,6 +150,29 @@ const rows = computed(() => {
     }
   })
 })
+
+// Inline page correction. Moving forward goes through updateRecord, which
+// records the jump as reading progress (pages, no minutes); moving back is a
+// plain correction. Reaching the last page is the Finished action instead.
+const editingId = ref(null)
+const draft = ref('')
+const pageInput = ref(null)
+const editPage = async (b) => {
+  editingId.value = b.book.id
+  draft.value = String(b.page || '')
+  await nextTick()
+  const el = Array.isArray(pageInput.value) ? pageInput.value[0] : pageInput.value
+  el?.focus()
+  el?.select()
+}
+const savePage = (b) => {
+  if (editingId.value !== b.book.id) return
+  editingId.value = null
+  const page = parsePageInput(draft.value, b.total)
+  if (page == null || page === b.page) return
+  if (b.total && page >= b.total) return emit('finish', b.book)
+  updateRecord(b.book.id, { currentPage: page })
+}
 
 const shownRows = computed(() => (showAll.value ? rows.value : rows.value.slice(0, VISIBLE_BOOKS)))
 const hiddenCount = computed(() => Math.max(0, rows.value.length - VISIBLE_BOOKS))

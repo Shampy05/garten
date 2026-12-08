@@ -8,8 +8,19 @@
     <p v-if="!shares.length" class="text-sm text-muted py-10 text-center">Nothing planted in this period yet.</p>
 
     <div v-else class="flex items-center gap-x-5 gap-y-2 flex-wrap">
+      <!-- PROTOTYPE (`?jar`): the sand jar in place of the flower. -->
+      <SandJar
+        v-if="jar"
+        :entries="entries"
+        :languages="languages"
+        :range="range"
+        :weekly-goal="weeklyGoal"
+        :active="active"
+        :name-for="nameFor"
+      />
       <!-- The flower: one petal per language, length by hours (area-true sqrt). -->
       <svg
+        v-else
         viewBox="-110 -110 220 220"
         class="w-44 h-44 shrink-0 mx-auto overflow-visible"
         role="img"
@@ -71,11 +82,16 @@ import { ref, computed } from 'vue'
 import { languageShares } from '../../lib/almanac.js'
 import { currentStreak } from '../../lib/date.js'
 import { useLanguageLookup } from '../../composables/useLanguageLookup.js'
+import SandJar from './SandJar.vue' // PROTOTYPE (`?jar`)
 
 const props = defineProps({
   entries: { type: Array, default: () => [] },
   languages: { type: Array, default: () => [] },
   periodLabel: { type: String, default: '' },
+  // PROTOTYPE (`?jar`): show the sand jar instead of the flower.
+  jar: { type: Boolean, default: false },
+  weeklyGoal: { type: [Number, String], default: null },
+  range: { type: Object, default: null },
 })
 
 const { nameFor, colorFor } = useLanguageLookup(() => props.languages)

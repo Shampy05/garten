@@ -15,17 +15,17 @@ describe('reading stack', () => {
     const now = at('2026-07-01')
     expect(stackOf(buildPlotScene({ language: lang('fr'), now }))).toBeUndefined()
     const s = stackOf(buildPlotScene({ language: lang('fr', '#123456'), booksFinished: 3, now }))
-    expect(s).toMatchObject({ kind: 'item', key: 'item_readstack2', tint: '#123456', row: 2, col: 7, books: 3 })
-    expect(s.y + s.h).toBe(rowBottom(2))
+    expect(s).toMatchObject({ kind: 'item', key: 'item_readstack2', tint: '#123456', row: 1, col: 7, books: 3 })
+    expect(s.y + s.h).toBe(rowBottom(1))
   })
 
   it('yields its cell to placed decorations and never lands on the plant', () => {
     const items = [
-      { id: 'a', itemKey: 'rock', languageId: 'fr', x: 7, y: 2 },
-      { id: 'b', itemKey: 'bench', languageId: 'fr', x: 1, y: 2 }, // covers 1–2
+      { id: 'a', itemKey: 'rock', languageId: 'fr', x: 7, y: 1 },
+      { id: 'b', itemKey: 'bench', languageId: 'fr', x: 1, y: 1 }, // covers 1–2
     ]
     const s = stackOf(buildPlotScene({ language: lang('fr'), items, booksFinished: 1, now: at('2026-07-01') }))
-    expect({ x: s.col, y: s.row }).toEqual({ x: 8, y: 2 })
+    expect({ x: s.col, y: s.row }).toEqual({ x: 8, y: 1 })
     expect(plantCells()).not.toContainEqual({ x: s.col, y: s.row })
   })
 

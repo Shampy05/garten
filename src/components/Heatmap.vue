@@ -30,12 +30,13 @@
     <div
       v-if="viewMode === 'month'"
       ref="monthStripEl"
-      class="relative flex gap-4 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      class="relative flex gap-4 overflow-x-auto before:content-[''] after:content-[''] before:shrink-0 after:shrink-0 before:basis-[max(7%,calc(50%_-_385px))] after:basis-[max(7%,calc(50%_-_385px))] snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       @scroll="onMonthScroll"
+      @scrollend="settleMonth"
     >
-      <div v-for="pane in monthPanes" :key="pane.key"
-        class="snap-center shrink-0 w-[86%] max-w-[770px] py-1"
-        :class="pane.offset === 0 ? '' : 'opacity-60'"
+      <div v-for="(pane, pi) in monthPanes" :key="pane.key"
+        class="snap-center shrink-0 w-[86%] max-w-[770px] py-1 transition-opacity duration-150"
+        :class="pi === visiblePane ? '' : 'opacity-60'"
         :aria-hidden="pane.offset !== 0"
       >
         <div class="text-xs font-semibold text-muted mb-1.5 font-mono uppercase tracking-wide">{{ pane.label }}</div>
@@ -475,6 +476,27 @@ const monthPanes = computed(() => {
 const monthStripEl = ref(null)
 let recentring = false
 let monthScrollTimer = null
+// Which pane is nearest the strip's centre right now, so the month under
+// the finger brightens as it arrives rather than after the swipe settles.
+const visiblePane = ref(1)
+
+// Spacers (::before/::after) pad the strip by half the leftover width (7%
+// beside 86% panes, more once they cap at 770px) so the end panes can snap
+// to the centre too; before, they rested flush with the edge and jumped on
+// re-centre. Pseudo-elements, not padding: percentage padding would shrink
+// the panes, and they don't show up in el.children.
+const nearestPane = () => {
+  const el = monthStripEl.value
+  if (!el) return 1
+  const mid = el.scrollLeft + el.clientWidth / 2
+  let nearest = 1
+  let best = Infinity
+  Array.from(el.children).forEach((pane, i) => {
+    const d = Math.abs(pane.offsetLeft + pane.clientWidth / 2 - mid)
+    if (d < best) { best = d; nearest = i }
+  })
+  return nearest
+}
 
 // Put the middle (viewed) month in the centre of the strip, instantly.
 const centerMonth = () => {
@@ -482,28 +504,27 @@ const centerMonth = () => {
   const pane = el?.children?.[1]
   if (!el || !pane) return
   recentring = true
+  visiblePane.value = 1
   el.scrollTo({ left: pane.offsetLeft - (el.clientWidth - pane.clientWidth) / 2, behavior: 'instant' })
   requestAnimationFrame(() => requestAnimationFrame(() => { recentring = false }))
 }
 
 // When a swipe settles on a neighbour, move the timeframe there; the panes
 // then re-key and the strip re-centres on the new month.
+const settleMonth = () => {
+  clearTimeout(monthScrollTimer)
+  if (recentring || !monthStripEl.value) return
+  const nearest = nearestPane()
+  if (nearest !== 1) emit('navigate', nearest - 1)
+}
+
 const onMonthScroll = () => {
   if (recentring) return
   if (tooltip.value) hideTooltip()
+  visiblePane.value = nearestPane()
+  // scrollend settles it where supported; this timer is the fallback.
   clearTimeout(monthScrollTimer)
-  monthScrollTimer = setTimeout(() => {
-    const el = monthStripEl.value
-    if (!el || recentring) return
-    const mid = el.scrollLeft + el.clientWidth / 2
-    let nearest = 1
-    let best = Infinity
-    Array.from(el.children).forEach((pane, i) => {
-      const d = Math.abs(pane.offsetLeft + pane.clientWidth / 2 - mid)
-      if (d < best) { best = d; nearest = i }
-    })
-    if (nearest !== 1) emit('navigate', nearest - 1)
-  }, 140)
+  monthScrollTimer = setTimeout(settleMonth, 140)
 }
 
 // Quarter and year views open scrolled to today (start of the range when

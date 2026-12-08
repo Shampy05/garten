@@ -336,3 +336,55 @@ export function paceMomentum(minutesByAge) {
   if (prior <= 0) return null
   return (recent - prior) / prior
 }
+
+// --- How sure to sound ---------------------------------------------------------
+//
+// The forecast rests on hours you remember to log, so a couple of forgotten
+// weeks used to fling an exact "~14 months" around. It now speaks only as
+// precisely as the data deserves: a season within three years, a bare year
+// beyond that, and nothing at all when recent logging is too thin to trust.
+
+export const MAX_FORECAST_MONTHS = 120 // past 10 years, say nothing
+export const STEADY_MIN_DAYS = 4 // active days in the last 4 weeks
+export const STEADY_MAX_GAP_DAYS = 14 // days since the last session
+
+// "around spring 2028", "around winter 2027–28", "around 2031", or null.
+// Seasons are meteorological, northern hemisphere (as seasonFor in
+// gardenScene.js); winter straddles the new year so it carries both years.
+export function forecastLabel(months, now = new Date()) {
+  if (months == null || !Number.isFinite(months) || months > MAX_FORECAST_MONTHS) return null
+  const at = new Date(now.getTime() + Math.max(0, months) * 30.44 * 86400000)
+  const year = at.getFullYear()
+  if (months > 36) return `around ${year}`
+  const m = at.getMonth()
+  if (m >= 2 && m <= 4) return `around spring ${year}`
+  if (m >= 5 && m <= 7) return `around summer ${year}`
+  if (m >= 8 && m <= 10) return `around autumn ${year}`
+  const start = m === 11 ? year : year - 1
+  return `around winter ${start}–${String(start + 1).slice(-2)}`
+}
+
+// Whether the last few weeks hold enough logging to extrapolate from:
+// minutesByAge is indexed by days-ago, as for weightedWeeklyPace.
+export function paceIsSteady(minutesByAge = []) {
+  let activeDays = 0
+  let lastAge = Infinity
+  for (let age = 0; age < 28; age++) {
+    if ((minutesByAge[age] || 0) > 0) {
+      activeDays++
+      lastAge = Math.min(lastAge, age)
+    }
+  }
+  return activeDays >= STEADY_MIN_DAYS && lastAge <= STEADY_MAX_GAP_DAYS
+}
+
+// Hours typed on the Horizon to top up a language's untracked time: "5",
+// "1.5h", "90m", "45 min"; a leading minus corrects downward. Null for
+// anything else, and for zero (nothing to add).
+export function parseHoursInput(text) {
+  const m = String(text ?? '').trim().match(/^([+-]?\d+(?:[.,]\d+)?)\s*(h|hrs?|hours?|m|mins?|minutes?)?$/i)
+  if (!m) return null
+  let n = Number(m[1].replace(',', '.'))
+  if (m[2] && m[2][0].toLowerCase() === 'm') n /= 60
+  return n === 0 ? null : n
+}

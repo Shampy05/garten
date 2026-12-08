@@ -2,11 +2,11 @@
   <div class="pt-1">
     <div class="flex items-baseline justify-between mb-4">
       <h3 class="gp-title text-lg">Activity Breakdown</h3>
-      <span v-if="rows.length > 0" class="text-xs text-stone-400 tabular-nums">{{ grandTotalFormatted }} total</span>
+      <span v-if="rows.length > 0" class="text-xs text-stone-400 tabular-nums">{{ grandTotalFormatted }}<template v-if="periodLabel"> · {{ periodLabel }}</template></span>
     </div>
     <div v-if="rows.length === 0" class="text-sm text-stone-400 italic flex items-center gap-2">
       <Sprout :size="18" class="text-stone-300 flex-shrink-0" />
-      No sessions logged yet.
+      {{ periodLabel ? `Nothing logged in ${periodLabel}.` : 'No sessions logged yet.' }}
     </div>
     <div v-else class="space-y-3.5">
       <div v-for="row in visibleRows" :key="row.id" class="space-y-1.5">
@@ -52,7 +52,12 @@ const MAX_LEGEND_TYPES = 3
 
 const props = defineProps({
   entries: { type: Array, required: true },
-  languages: { type: Array, required: true }
+  languages: { type: Array, required: true },
+  // The calendar period these entries cover ("December 2026"), shown beside
+  // the total. App passes the viewed period's entries, not all time, so the
+  // mix reflects what you did lately and a few unlogged sessions years ago
+  // stop mattering.
+  periodLabel: { type: String, default: '' },
 })
 
 const { nameFor, colorFor } = useLanguageLookup(() => props.languages)

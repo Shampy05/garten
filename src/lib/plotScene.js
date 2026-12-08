@@ -155,9 +155,11 @@ export function readStackTier(count) {
   return 1
 }
 
-// Where the reading stack prefers to sit: front row first, off to the
-// plant's sides, then further back. Never a plant cell.
-const READ_STACK_CELLS = [2, 1, 0].flatMap((y) =>
+// Where the reading stack prefers to sit: the middle row first, off to the
+// plant's sides, then the front, then the back. Never a plant cell. Not the
+// front row first: on a phone the HUD plates along the bottom of the plot
+// (growth line, Customise) cover it.
+const READ_STACK_CELLS = [1, 2, 0].flatMap((y) =>
   [7, 2, 8, 1, 6, 3, 9, 0].map((x) => ({ x, y }))
 ).filter((c) => !(c.y === PLANT_SLOT.y && c.x >= PLANT_SLOT.x && c.x < PLANT_SLOT.x + PLANT_SLOT.w))
 
